@@ -412,9 +412,10 @@ export async function copySelection(
   xs: number[],
   ys: number[],
   all: boolean[],
+  picks: number[],
   anchorZ: number
 ): Promise<number> {
-  return invoke<number>('copy_selection', { mapId, zs, xs, ys, all, anchorZ });
+  return invoke<number>('copy_selection', { mapId, zs, xs, ys, all, picks, anchorZ });
 }
 
 export async function pasteSelection(

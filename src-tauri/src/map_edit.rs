@@ -2484,12 +2484,13 @@ pub fn copy_selection(
 	xs: Vec<u16>,
 	ys: Vec<u16>,
 	all: Vec<bool>,
+	picks: Vec<i32>,
 	anchor_z: u8,
 	otb_state: tauri::State<OtbState>,
 	map_state: tauri::State<MapState>,
 	clip_state: tauri::State<CopyBufferState>,
 ) -> Result<u32, String> {
-	if xs.len() != ys.len() || xs.len() != all.len() || xs.len() != zs.len() {
+	if xs.len() != ys.len() || xs.len() != all.len() || xs.len() != zs.len() || xs.len() != picks.len() {
 		return Err("selection arrays length mismatch".into());
 	}
 
@@ -2521,7 +2522,13 @@ pub fn copy_selection(
 		if stack.is_empty() {
 			continue;
 		}
-		let items = if all[i] { stack } else { vec![*stack.last().unwrap()] };
+		let items = if all[i] {
+			stack
+		} else if picks[i] >= 0 && (picks[i] as usize) < stack.len() {
+			vec![stack[picks[i] as usize]]
+		} else {
+			vec![*stack.last().unwrap()]
+		};
 		tiles.push(CopyTile { dx: x as i32 - min_x as i32, dy: y as i32 - min_y as i32, dz: (z as i16 - anchor_z as i16) as i8, items });
 	}
 

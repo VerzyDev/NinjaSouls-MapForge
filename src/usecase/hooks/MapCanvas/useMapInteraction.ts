@@ -1726,10 +1726,7 @@ export function useMapInteraction(deps: InteractionDeps) {
     const s = selectionArrays();
     if (s) {
       let count = 0;
-      const pick = inputs.current.stackPickRef?.current ?? null;
-      const picks = s.xs.map((x, i) =>
-        pick && !s.all[i] && pick.x === x && pick.y === s.ys[i] && pick.z === s.zs[i] ? pick.stackIdx : -1
-      );
+      const picks = selectionPicks(s);
       deleteSelection(inputs.current.map.id, s.zs, s.xs, s.ys, s.all, picks, inputs.current.automagic)
         .then((res) => {
           count = res.removed;
@@ -2294,6 +2291,15 @@ export function useMapInteraction(deps: InteractionDeps) {
     );
   }
 
+  function stackPickFor(x: number, y: number, z: number, all: boolean): number {
+    const pick = inputs.current.stackPickRef?.current ?? null;
+    return pick && !all && pick.x === x && pick.y === y && pick.z === z ? pick.stackIdx : -1;
+  }
+
+  function selectionPicks(s: { zs: number[]; xs: number[]; ys: number[]; all: boolean[] }): number[] {
+    return s.xs.map((x, i) => stackPickFor(x, s.ys[i], s.zs[i], s.all[i]));
+  }
+
   function selectionArrays() {
     const sel = [...selection.entries.current.values()];
     if (sel.length === 0) return null;
@@ -2386,9 +2392,11 @@ export function useMapInteraction(deps: InteractionDeps) {
       const start = ct.itemOffset[index];
       const end = ct.itemOffset[index + 1];
       if (end <= start) continue;
-      const from = t.all ? start : end - 1;
+      const pick = stackPickFor(t.x, t.y, t.z, t.all);
+      const from = t.all ? start : pick >= 0 && start + pick < end ? start + pick : end - 1;
+      const to = t.all ? end : from + 1;
       const items: { clientId: number; count: number }[] = [];
-      for (let ii = from; ii < end; ii++) items.push({ clientId: ct.clientIds[ii], count: ct.counts[ii] });
+      for (let ii = from; ii < to; ii++) items.push({ clientId: ct.clientIds[ii], count: ct.counts[ii] });
       out.push({ dx: t.x - minX, dy: t.y - minY, dz: t.z - anchorZ, items });
     }
     return out.length > 0 ? out : null;
@@ -2408,7 +2416,7 @@ export function useMapInteraction(deps: InteractionDeps) {
     }
     const ghost = clipboardGhostSource.current;
     if (ghost?.length === 1 && ghost[0].items.length === 1) copyText(String(ghost[0].items[0].clientId));
-    return copySelection(inputs.current.map.id, s.zs, s.xs, s.ys, s.all, inputs.current.floorZ)
+    return copySelection(inputs.current.map.id, s.zs, s.xs, s.ys, s.all, selectionPicks(s), inputs.current.floorZ)
       .then((n) => {
         clipboardCount.current = n;
         if (!silent) emit(`Copied ${plural(n, 'tile')}`);
