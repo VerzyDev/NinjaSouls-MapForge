@@ -1,3 +1,4 @@
+import type { Thing } from '~/domain/thing';
 import type { ThingType, FrameDuration, ThingCategory } from '~/domain/tibia';
 
 export const AnimationMode = {
@@ -97,4 +98,44 @@ export function getPingPongFrame(
   }
 
   return { newDirection, frame: nextFrame };
+}
+
+export const MAX_ANIMATION_STEPS = 128;
+const ITEM_TICKS_PER_FRAME = 500;
+
+export interface ItemAnimation {
+  steps: number[];
+  durations: number[];
+  async: boolean;
+}
+
+const itemAnimations = new WeakMap<Thing, ItemAnimation | null>();
+
+function buildItemAnimation(thing: Thing): ItemAnimation | null {
+  if (thing.frames <= 1) return null;
+  const durations = thing.frameDurations;
+  const enhanced = !!thing.isAnimation && durations?.length === thing.frames;
+  const steps = Array.from({ length: thing.frames }, (_, f) => f);
+  if (enhanced && (thing.loopCount ?? 0) < 0) for (let f = thing.frames - 2; f > 0; f--) steps.push(f);
+  if (steps.length > MAX_ANIMATION_STEPS) return null;
+  const frameMs = (f: number) =>
+    enhanced ? Math.max(1, (durations![f].minimum + durations![f].maximum) / 2) : ITEM_TICKS_PER_FRAME;
+  return {
+    steps,
+    durations: steps.map(frameMs),
+    async: enhanced && thing.animationMode === AnimationMode.ASYNCHRONOUS
+  };
+}
+
+export function itemAnimation(thing: Thing): ItemAnimation | null {
+  let anim = itemAnimations.get(thing);
+  if (anim === undefined) {
+    anim = buildItemAnimation(thing);
+    itemAnimations.set(thing, anim);
+  }
+  return anim;
+}
+
+export function animationPhase(x: number, y: number, seed: number): number {
+  return (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(seed, 83492791)) & 0xffff;
 }

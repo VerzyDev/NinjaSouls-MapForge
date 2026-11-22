@@ -1,14 +1,15 @@
 import { Thing } from '~/domain/thing';
 import { slotUV } from '~/usecase/glRenderer';
 import { LoadedSprite } from '~/domain/sprite';
+import { ItemAnimation } from '~/usecase/animation';
 import { ChunkTiles, PreviewTile } from '~/domain/map';
 import { SpawnArea, CreaturePlacement } from '~/domain/creature';
 import { isColorized, OutfitColors, colorizeOutfit } from '~/domain/outfit';
 import { TILE, CHUNK, MAX_ELEVATION } from '~/components/MapCanvas/constants';
 import { ThingType, isCountStack, isFluidThing, getSpriteIndex, stackSpriteIndex, fluidSpriteIndex } from '~/domain/tibia';
 
-import { SpriteAtlas } from './useSpriteAtlas';
 import { ChunkTilesCache } from './useChunkTiles';
+import { AnimResolve, SpriteAtlas } from './useSpriteAtlas';
 
 const SPAWN_FACTORS = [179, 125, 88, 61, 43, 30, 21, 15, 10];
 
@@ -97,12 +98,33 @@ export function emitThing(inst: number[], thing: Thing, o: EmitOptions): boolean
           continue;
         }
         const { u0, v0 } = slotUV(slot);
-        inst.push((x - w) * TILE - ox, (y - h) * TILE - oy, u0, v0, tint, factor, 0);
+        inst.push((x - w) * TILE - ox, (y - h) * TILE - oy, u0, v0, tint, factor, 0, 0, 0);
       }
     }
   }
 
   return complete;
+}
+
+export function resolveAnimatedPart(
+  thing: Thing,
+  anim: ItemAnimation,
+  w: number,
+  h: number,
+  l: number,
+  px: number,
+  py: number,
+  atlas: SpriteAtlas,
+  tick: number,
+  missing: Set<number>
+): AnimResolve {
+  return atlas.animFor(
+    `${thing.id}:${getSpriteIndex(thing, w, h, l, px, py, 0, 0)}`,
+    () => anim.steps.map((f) => thing.spriteIndex[getSpriteIndex(thing, w, h, l, px, py, 0, f)] ?? 0),
+    anim.durations,
+    tick,
+    missing
+  );
 }
 
 export function stackElevation(current: number, thing: Thing): number {
@@ -196,7 +218,7 @@ export function appendCreatures(
           continue;
         }
         const { u0, v0 } = slotUV(slot);
-        inst.push((c.x - w) * TILE - ox, (c.y - h) * TILE - oy, u0, v0, tint, 1, 0);
+        inst.push((c.x - w) * TILE - ox, (c.y - h) * TILE - oy, u0, v0, tint, 1, 0, 0, 0);
       }
     }
   }

@@ -69,6 +69,10 @@ const AppMenu = ({ state, file, edit, map, window: windowActions, help }: AppMen
     toggleRenderStats,
     showBlocking,
     toggleBlocking,
+    showAnimation,
+    toggleAnimation,
+    showTechnical,
+    toggleTechnical,
     groundBlocksFill,
     toggleGroundBlocksFill,
     eraserLeaveUnique,
@@ -359,6 +363,13 @@ const AppMenu = ({ state, file, edit, map, window: windowActions, help }: AppMen
           <MenubarCheckboxItem checked={showBlocking} onCheckedChange={toggleBlocking} onSelect={(e) => e.preventDefault()}>
             Show blocking
             <MenubarShortcut>{keybindLabel(keybinds, 'view.blocking')}</MenubarShortcut>
+          </MenubarCheckboxItem>
+          <MenubarCheckboxItem checked={showAnimation} onCheckedChange={toggleAnimation} onSelect={(e) => e.preventDefault()}>
+            Show animation
+            <MenubarShortcut>{keybindLabel(keybinds, 'view.animation')}</MenubarShortcut>
+          </MenubarCheckboxItem>
+          <MenubarCheckboxItem checked={showTechnical} onCheckedChange={toggleTechnical} onSelect={(e) => e.preventDefault()}>
+            Show technical items
           </MenubarCheckboxItem>
           <MenubarCheckboxItem
             disabled={!referenceImage}

@@ -1,13 +1,18 @@
 import React from 'react';
 
 import { isZoneTool } from '~/domain/tools';
-import { Point, interleaveCounts } from '~/lib/generator/hunt';
 import { visibleZoneBits } from '~/domain/zones';
-import { slotUV, GLRenderer } from '~/usecase/glRenderer';
+import { Point, interleaveCounts } from '~/lib/generator/hunt';
 import { MapCanvasInputs } from '~/components/MapCanvas/types';
 import { floorShift, visibleFloorRange } from '~/usecase/floors';
 import { SpawnArea, CreaturePlacement } from '~/domain/creature';
+import { itemAnimation, animationPhase } from '~/usecase/animation';
 import { MapMeta, Position, ChunkTiles, PreviewTile } from '~/domain/map';
+import { slotUV, GLRenderer, FLOATS_PER_INSTANCE } from '~/usecase/glRenderer';
+import { packChunkKey, previewPaint, fetchMapChunks, fetchChunkTooltips } from '~/adapter/map';
+import { BrushShape, brushFootprint, footprintReach, footprintMaskSvg } from '~/lib/brushFootprint';
+import { isCountStack, isFluidThing, getSpriteIndex, stackSpriteIndex, fluidSpriteIndex } from '~/domain/tibia';
+import { TooltipBox, layoutTooltip, drawTooltipBox, buildTooltipFields, resolveTooltipTheme } from '~/usecase/tooltipOverlay';
 import {
   CustomZone,
   customZoneColor,
@@ -15,10 +20,6 @@ import {
   customZoneIdsOnFloor,
   customZoneRangeMasks
 } from '~/domain/customZone';
-import { packChunkKey, previewPaint, fetchMapChunks, fetchChunkTooltips } from '~/adapter/map';
-import { BrushShape, brushFootprint, footprintReach, footprintMaskSvg } from '~/lib/brushFootprint';
-import { isCountStack, isFluidThing, getSpriteIndex, stackSpriteIndex, fluidSpriteIndex } from '~/domain/tibia';
-import { TooltipBox, layoutTooltip, drawTooltipBox, buildTooltipFields, resolveTooltipTheme } from '~/usecase/tooltipOverlay';
 import {
   TILE,
   CHUNK,
@@ -48,6 +49,7 @@ import {
   buildSelectionGhost,
   buildClipboardGhost,
   buildSpawnAreaGhost,
+  resolveAnimatedPart,
   spawnCountsForChunk
 } from './meshBuilder';
 
@@ -75,6 +77,25 @@ export interface RendererDeps {
 }
 
 const TOOLTIP_MIN_ZOOM = 0.5;
+const TECH_FLOOR_DOWN_COLOR: [number, number, number, number] = [1, 1, 0, 0.66];
+
+const technicalCache = new WeakMap<ChunkTiles, { ids: Set<number>; coords: number[] }>();
+
+function floorDownTiles(ct: ChunkTiles, ids: Set<number>): number[] {
+  const cached = technicalCache.get(ct);
+  if (cached && cached.ids === ids) return cached.coords;
+  const coords: number[] = [];
+  for (let i = 0; i < ct.tileX.length; i++) {
+    for (let ii = ct.itemOffset[i]; ii < ct.itemOffset[i + 1]; ii++) {
+      if (ids.has(ct.serverIds[ii])) {
+        coords.push(ct.tileX[i] * TILE, ct.tileY[i] * TILE);
+        break;
+      }
+    }
+  }
+  technicalCache.set(ct, { ids, coords });
+  return coords;
+}
 const GOTO_HIGHLIGHT_MS = 1600;
 
 const OUTLINE_STYLE = {
@@ -594,7 +615,8 @@ export function useMapRenderer(deps: RendererDeps) {
   }
 
   function buildChunkMesh(cx: number, cy: number, z: number, missing: Set<number>) {
-    const { items, outfits, spawns, showSpawns, showCreatures, showHouses, showBlocking, zoneVisibility } = inputs.current;
+    const { items, outfits, spawns, showSpawns, showCreatures, showHouses, showBlocking, showAnimation, zoneVisibility } =
+      inputs.current;
     const selHouse = inputs.current.activeHouseId;
     let exitMap: Map<number, number> | null = null;
     if (showHouses) {
@@ -691,10 +713,20 @@ export function useMapRenderer(deps: RendererDeps) {
           const spawn = groundSpawn !== 1 && (thing.isGround || thing.isGroundBorder) ? groundSpawn : 1;
           const itemHlBit = hlTile && hl!.clientId != null && hl!.clientId === ct.clientIds[ii] ? 4096 : 0;
           const zoneBits = zoneBitsBase | itemHlBit;
+          const anim = showAnimation && !countStack && !fluid ? itemAnimation(thing) : null;
+          const phase = anim?.async ? animationPhase(tx, ty, thing.id) : 0;
 
           for (let l = 0; l < thing.layers; l++) {
             for (let h = 0; h < thing.height; h++) {
               for (let w = 0; w < thing.width; w++) {
+                if (anim) {
+                  const part = resolveAnimatedPart(thing, anim, w, h, l, px, py, atlas, frameTick.current, missing);
+                  if (part === 'incomplete') complete = false;
+                  else if (part) {
+                    inst.push((tx - w) * TILE - ox, (ty - h) * TILE - oy, part.u0, part.v0, tint, spawn, zoneBits, part.index, phase);
+                  }
+                  continue;
+                }
                 const sid = thing.spriteIndex[countStack || fluid ? frameIdx : getSpriteIndex(thing, w, h, l, px, py, 0, 0)];
                 if (!sid) continue;
                 const data = atlas.data.current.get(sid);
@@ -711,7 +743,7 @@ export function useMapRenderer(deps: RendererDeps) {
                   continue;
                 }
                 const { u0, v0 } = slotUV(slot);
-                inst.push((tx - w) * TILE - ox, (ty - h) * TILE - oy, u0, v0, tint, spawn, zoneBits);
+                inst.push((tx - w) * TILE - ox, (ty - h) * TILE - oy, u0, v0, tint, spawn, zoneBits, 0, 0);
               }
             }
           }
@@ -737,9 +769,16 @@ export function useMapRenderer(deps: RendererDeps) {
             selection.spawns.current.has(`${z},${tx},${ty}`)
               ? 1
               : 0;
+          const markerAnim = showAnimation ? itemAnimation(markerThing) : null;
           for (let l = 0; l < markerThing.layers; l++) {
             for (let h = 0; h < markerThing.height; h++) {
               for (let w = 0; w < markerThing.width; w++) {
+                if (markerAnim) {
+                  const part = resolveAnimatedPart(markerThing, markerAnim, w, h, l, 0, 0, atlas, frameTick.current, missing);
+                  if (part === 'incomplete') complete = false;
+                  else if (part) inst.push((tx - w) * TILE, (ty - h) * TILE, part.u0, part.v0, markerTint, 1, 0, part.index, 0);
+                  continue;
+                }
                 const sid = markerThing.spriteIndex[getSpriteIndex(markerThing, w, h, l, 0, 0, 0, 0)];
                 if (!sid) continue;
                 const data = atlas.data.current.get(sid);
@@ -756,7 +795,7 @@ export function useMapRenderer(deps: RendererDeps) {
                   continue;
                 }
                 const { u0, v0 } = slotUV(slot);
-                inst.push((tx - w) * TILE, (ty - h) * TILE, u0, v0, markerTint, 1, 0);
+                inst.push((tx - w) * TILE, (ty - h) * TILE, u0, v0, markerTint, 1, 0, 0, 0);
               }
             }
           }
@@ -779,11 +818,18 @@ export function useMapRenderer(deps: RendererDeps) {
         : undefined;
     if (wpThing && chunkWaypoints) {
       const selWp = selection.waypoint.current;
+      const wpAnim = showAnimation ? itemAnimation(wpThing) : null;
       for (const wp of chunkWaypoints) {
         const tint = selWp && selWp.z === z && selWp.x === wp.x && selWp.y === wp.y ? 1 : 0;
         for (let l = 0; l < wpThing.layers; l++) {
           for (let h = 0; h < wpThing.height; h++) {
             for (let w = 0; w < wpThing.width; w++) {
+              if (wpAnim) {
+                const part = resolveAnimatedPart(wpThing, wpAnim, w, h, l, 0, 0, atlas, frameTick.current, missing);
+                if (part === 'incomplete') complete = false;
+                else if (part) inst.push((wp.x - w) * TILE, (wp.y - h) * TILE, part.u0, part.v0, tint, 1, 0, part.index, 0);
+                continue;
+              }
               const sid = wpThing.spriteIndex[getSpriteIndex(wpThing, w, h, l, 0, 0, 0, 0)];
               if (!sid) continue;
               const data = atlas.data.current.get(sid);
@@ -800,7 +846,7 @@ export function useMapRenderer(deps: RendererDeps) {
                 continue;
               }
               const { u0, v0 } = slotUV(slot);
-              inst.push((wp.x - w) * TILE, (wp.y - h) * TILE, u0, v0, tint, 1, 0);
+              inst.push((wp.x - w) * TILE, (wp.y - h) * TILE, u0, v0, tint, 1, 0, 0, 0);
             }
           }
         }
@@ -808,7 +854,7 @@ export function useMapRenderer(deps: RendererDeps) {
     }
 
     meshes.store(key, new Float32Array(inst), {
-      count: inst.length / 7,
+      count: inst.length / FLOATS_PER_INSTANCE,
       version: atlas.version.current,
       epoch: atlas.epoch.current,
       complete,
@@ -1151,7 +1197,7 @@ export function useMapRenderer(deps: RendererDeps) {
     const { x: camX, y: camY } = camera.ref.current;
     const viewRef = inputs.current.viewRef;
     if (viewRef) viewRef.current = { camX, camY, zoom, vw, vh };
-    renderer.beginFrame(bufW, bufH, camX, camY, scale, 1);
+    renderer.beginFrame(bufW, bufH, camX, camY, scale, 1, performance.now());
 
     const gh = scene.gotoHighlight.current;
     if (gh && performance.now() - gh.start > GOTO_HIGHLIGHT_MS) scene.gotoHighlight.current = null;
@@ -1226,6 +1272,23 @@ export function useMapRenderer(deps: RendererDeps) {
         }
       }
     }
+    const floorDownIds = inputs.current.floorDownIds;
+    if (inputs.current.showTechnical && floorDownIds.size > 0) {
+      const coords: number[] = [];
+      const startCx = Math.max(minCx, Math.floor(camX / CHUNK_WORLD));
+      const endCx = Math.min(maxCx, Math.floor((camX + vw / zoom) / CHUNK_WORLD));
+      const startCy = Math.max(minCy, Math.floor(camY / CHUNK_WORLD));
+      const endCy = Math.min(maxCy, Math.floor((camY + vh / zoom) / CHUNK_WORLD));
+      for (let cy = startCy; cy <= endCy; cy++) {
+        for (let cx = startCx; cx <= endCx; cx++) {
+          const ct = tiles.data.current.get(`${floorZ},${cx},${cy}`) as ChunkTiles | null | undefined;
+          if (!ct) continue;
+          for (const v of floorDownTiles(ct, floorDownIds)) coords.push(v);
+        }
+      }
+      renderer.drawSelectionTiles(new Float32Array(coords), camX, camY, scale, TECH_FLOOR_DOWN_COLOR);
+    }
+
     const selEntries = selection.entries.current;
     if (selEntries.size > 0) {
       const voidTiles: number[] = [];

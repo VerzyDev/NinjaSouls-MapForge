@@ -1,4 +1,4 @@
-import type { ThingCategory } from '~/lib/formats/tibia/types';
+import type { FrameDuration, ThingCategory } from '~/lib/formats/tibia/types';
 
 export type ThingAttrs = Record<string, number | boolean | string>;
 
@@ -33,4 +33,8 @@ export interface Thing {
   miniMapColor: number;
   category: ThingCategory;
   attrs?: ThingAttrs;
+  isAnimation?: boolean;
+  animationMode?: number;
+  loopCount?: number;
+  frameDurations?: FrameDuration[];
 }

@@ -91,6 +91,8 @@ const MapCanvas = (props: MapCanvasProps) => {
     showWaypoints: settings.showWaypoints,
     showHouses: settings.showHouses,
     showBlocking: settings.showBlocking,
+    showAnimation: settings.showAnimation,
+    showTechnical: settings.showTechnical,
     showShade: settings.showShade,
     showTooltips: settings.showTooltips,
     tooltipTypes: settings.tooltipTypes,
@@ -325,6 +327,7 @@ const MapCanvas = (props: MapCanvasProps) => {
     settings.showWaypoints,
     settings.showHouses,
     settings.showBlocking,
+    settings.showAnimation,
     settings.zoneVisibility
   ]);
 

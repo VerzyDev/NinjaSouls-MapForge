@@ -2,8 +2,21 @@ import React from 'react';
 
 import { LoadedSprite } from '~/domain/sprite';
 import { loadSprites } from '~/adapter/sprites';
-import { GLRenderer, ATLAS_SLOTS } from '~/usecase/glRenderer';
+import { slotUV, GLRenderer, ATLAS_SLOTS } from '~/usecase/glRenderer';
 import { SPRITE_CACHE_MAX, SPRITE_CACHE_LOW } from '~/components/MapCanvas/constants';
+
+export interface AnimSlot {
+  index: number;
+  u0: number;
+  v0: number;
+}
+
+interface AnimEntry extends AnimSlot {
+  epoch: number;
+  sids: number[];
+}
+
+export type AnimResolve = AnimSlot | null | 'incomplete';
 
 export interface SpriteAtlas {
   data: React.MutableRefObject<Map<number, LoadedSprite>>;
@@ -12,6 +25,7 @@ export interface SpriteAtlas {
   epoch: React.MutableRefObject<number>;
   slotFor: (id: number, data: LoadedSprite) => number;
   compositeId: (key: string) => number;
+  animFor: (key: string, sids: () => number[], durations: number[], tick: number, missing: Set<number>) => AnimResolve;
   loadMissing: (sprPath: string, missing: Iterable<number>, transparency: boolean) => void;
   evict: (tick: number) => void;
   clear: () => void;
@@ -31,6 +45,8 @@ export function useSpriteAtlas(gl: React.MutableRefObject<GLRenderer | null>): S
   const nextSlot = React.useRef(0);
   const composites = React.useRef(new Map<string, number>());
   const nextComposite = React.useRef(COMPOSITE_BASE);
+  const anims = React.useRef(new Map<string, AnimEntry>());
+  const nextAnim = React.useRef(1);
 
   function compositeId(key: string): number {
     let id = composites.current.get(key);
@@ -51,6 +67,64 @@ export function useSpriteAtlas(gl: React.MutableRefObject<GLRenderer | null>): S
       slot.current.set(id, s);
     }
     return s;
+  }
+
+  function animFor(
+    key: string,
+    sidsOf: () => number[],
+    durations: number[],
+    tick: number,
+    missing: Set<number>
+  ): AnimResolve {
+    const cached = anims.current.get(key);
+    if (cached && cached.epoch === epoch.current) {
+      for (const sid of cached.sids) if (sid) lastUsed.current.set(sid, tick);
+      return cached;
+    }
+    const sids = cached?.sids ?? sidsOf();
+    const texels = new Float32Array((sids.length + 1) * 4);
+    let incomplete = false;
+    let first: { u0: number; v0: number } | null = null;
+    let end = 0;
+    for (let i = 0; i < sids.length; i++) {
+      const o = (i + 1) * 4;
+      end += durations[i];
+      texels[o + 2] = end;
+      texels[o + 3] = 1;
+      const sid = sids[i];
+      if (!sid) continue;
+      const sprite = data.current.get(sid);
+      if (!sprite) {
+        missing.add(sid);
+        incomplete = true;
+        continue;
+      }
+      lastUsed.current.set(sid, tick);
+      if (sprite.empty) continue;
+      const s = slotFor(sid, sprite);
+      if (s < 0) {
+        incomplete = true;
+        continue;
+      }
+      const uv = slotUV(s);
+      texels[o] = uv.u0;
+      texels[o + 1] = uv.v0;
+      texels[o + 3] = 0;
+      first ??= uv;
+    }
+    if (incomplete) return 'incomplete';
+    if (!first) return null;
+    texels[0] = sids.length;
+    texels[1] = end;
+    let index = cached?.index;
+    if (index === undefined) {
+      index = nextAnim.current;
+      nextAnim.current += sids.length + 1;
+    }
+    gl.current!.writeAnim(index, texels);
+    const entry: AnimEntry = { index, u0: first.u0, v0: first.v0, epoch: epoch.current, sids };
+    anims.current.set(key, entry);
+    return entry;
   }
 
   function loadMissing(sprPath: string, missing: Iterable<number>, transparency: boolean) {
@@ -97,9 +171,11 @@ export function useSpriteAtlas(gl: React.MutableRefObject<GLRenderer | null>): S
     nextSlot.current = 0;
     composites.current = new Map();
     nextComposite.current = COMPOSITE_BASE;
+    anims.current = new Map();
+    nextAnim.current = 1;
     epoch.current++;
     version.current++;
   }
 
-  return { data, lastUsed, version, epoch, slotFor, compositeId, loadMissing, evict, clear };
+  return { data, lastUsed, version, epoch, slotFor, compositeId, animFor, loadMissing, evict, clear };
 }

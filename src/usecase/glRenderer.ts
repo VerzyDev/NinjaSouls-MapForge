@@ -1,6 +1,9 @@
+import { MAX_ANIMATION_STEPS } from '~/usecase/animation';
 import { TILE as DEFAULT_TILE } from '~/components/MapCanvas/constants';
 
 const ATLAS_DIM = 4096;
+const ANIM_TEX_W = 1024;
+const ANIM_TIME_WRAP = 3_600_000;
 
 export function atlasLayout(tileSize = DEFAULT_TILE) {
   const cols = ATLAS_DIM / tileSize;
@@ -17,6 +20,9 @@ layout(location=2) in vec2 aUV;
 layout(location=3) in float aTint;
 layout(location=4) in float aSpawn;
 layout(location=5) in float aZone;
+layout(location=6) in vec2 aAnim;
+uniform highp sampler2D uAnim;
+uniform float uTime;
 uniform vec2 uCam;
 uniform float uScale;
 uniform float uSnap;
@@ -29,14 +35,33 @@ out float vSpawn;
 out float vZone;
 const float T = ${tile.toFixed(1)};
 const float A = ${ATLAS_DIM.toFixed(1)};
+const int AW = ${ANIM_TEX_W};
+vec4 animTexel(int i) {
+	return texelFetch(uAnim, ivec2(i % AW, i / AW), 0);
+}
 void main() {
-	vec2 world = aPos + aCorner * T + uFloorOffset;
+	vec2 uv = aUV;
+	float visible = 1.0;
+	if (aAnim.x > 0.5) {
+		int base = int(aAnim.x + 0.5);
+		vec4 head = animTexel(base);
+		int steps = int(head.x + 0.5);
+		float t = mod(uTime + aAnim.y, head.y);
+		for (int i = 1; i <= ${MAX_ANIMATION_STEPS}; i++) {
+			if (i > steps) break;
+			vec4 f = animTexel(base + i);
+			uv = f.xy;
+			visible = 1.0 - f.w;
+			if (t < f.z) break;
+		}
+	}
+	vec2 world = aPos + aCorner * T * visible + uFloorOffset;
 	vec2 sp = (world - uCam) * uScale;
 	vec2 screen = mix(sp, floor(sp + 0.5), uSnap);
 	vec2 clip = (screen / uViewport) * 2.0 - 1.0;
 	gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
-	vUV = aUV + aCorner * (T / A);
-	vSlot = aUV;
+	vUV = uv + aCorner * (T / A);
+	vSlot = uv;
 	vTint = aTint;
 	vSpawn = aSpawn;
 	vZone = aZone;
@@ -159,7 +184,7 @@ void main() {
 	frag = uColor;
 }`;
 
-const FLOATS_PER_INSTANCE = 7;
+export const FLOATS_PER_INSTANCE = 9;
 const INSTANCE_STRIDE = FLOATS_PER_INSTANCE * 4;
 
 export function slotUV(slot: number, tileSize = DEFAULT_TILE): { u0: number; v0: number } {
@@ -206,6 +231,13 @@ export class GLRenderer {
   private ghostViewport: WebGLUniformLocation;
   private ghostFloorOffset: WebGLUniformLocation;
   private ghostAlpha: WebGLUniformLocation;
+  private uTime: WebGLUniformLocation;
+  private animTex: WebGLTexture;
+  private animData = new Float32Array(ANIM_TEX_W * 4 * 16);
+  private animRows = 16;
+  private animTexRows = 0;
+  private animDirtyLo = Infinity;
+  private animDirtyHi = -1;
   private bufW = 0;
   private bufH = 0;
   private meshes = new Map<string, ChunkMesh>();
@@ -227,6 +259,9 @@ export class GLRenderer {
     this.uSnap = gl.getUniformLocation(this.program, 'uSnap')!;
     this.uViewport = gl.getUniformLocation(this.program, 'uViewport')!;
     this.uFloorOffset = gl.getUniformLocation(this.program, 'uFloorOffset')!;
+    this.uTime = gl.getUniformLocation(this.program, 'uTime')!;
+    gl.useProgram(this.program);
+    gl.uniform1i(gl.getUniformLocation(this.program, 'uAnim'), 1);
 
     this.dimProgram = this.link(DIM_VERT_SRC, DIM_FRAG_SRC);
     this.uDimColor = gl.getUniformLocation(this.dimProgram, 'uColor')!;
@@ -239,6 +274,8 @@ export class GLRenderer {
     this.ghostViewport = gl.getUniformLocation(this.ghostProgram, 'uViewport')!;
     this.ghostFloorOffset = gl.getUniformLocation(this.ghostProgram, 'uFloorOffset')!;
     this.ghostAlpha = gl.getUniformLocation(this.ghostProgram, 'uAlpha')!;
+    gl.useProgram(this.ghostProgram);
+    gl.uniform1i(gl.getUniformLocation(this.ghostProgram, 'uAnim'), 1);
 
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
@@ -258,6 +295,8 @@ export class GLRenderer {
     gl.vertexAttribDivisor(4, 1);
     gl.enableVertexAttribArray(5);
     gl.vertexAttribDivisor(5, 1);
+    gl.enableVertexAttribArray(6);
+    gl.vertexAttribDivisor(6, 1);
     gl.bindVertexArray(null);
 
     this.hlVao = gl.createVertexArray()!;
@@ -277,6 +316,9 @@ export class GLRenderer {
     gl.enableVertexAttribArray(4);
     gl.vertexAttribPointer(4, 1, gl.FLOAT, false, INSTANCE_STRIDE, 20);
     gl.vertexAttribDivisor(4, 1);
+    gl.enableVertexAttribArray(6);
+    gl.vertexAttribPointer(6, 2, gl.FLOAT, false, INSTANCE_STRIDE, 28);
+    gl.vertexAttribDivisor(6, 1);
     gl.bindVertexArray(null);
 
     this.selProgram = this.link(buildSelVertSrc(tileSize), SEL_FRAG_SRC);
@@ -304,6 +346,14 @@ export class GLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    this.animTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.animTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.flushAnim();
 
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -347,6 +397,41 @@ export class GLRenderer {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, col * t, row * t, t, t, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
   }
 
+  writeAnim(index: number, texels: Float32Array) {
+    const end = index + texels.length / 4;
+    const rowsNeeded = Math.ceil(end / ANIM_TEX_W);
+    if (rowsNeeded > this.animRows) {
+      let rows = this.animRows;
+      while (rows < rowsNeeded) rows *= 2;
+      const grown = new Float32Array(ANIM_TEX_W * 4 * rows);
+      grown.set(this.animData);
+      this.animData = grown;
+      this.animRows = rows;
+    }
+    this.animData.set(texels, index * 4);
+    this.animDirtyLo = Math.min(this.animDirtyLo, Math.floor(index / ANIM_TEX_W));
+    this.animDirtyHi = Math.max(this.animDirtyHi, Math.floor((end - 1) / ANIM_TEX_W));
+  }
+
+  private flushAnim() {
+    const gl = this.gl;
+    if (this.animTexRows === this.animRows && this.animDirtyHi < 0) return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.animTex);
+    if (this.animTexRows !== this.animRows) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ANIM_TEX_W, this.animRows, 0, gl.RGBA, gl.FLOAT, this.animData);
+      this.animTexRows = this.animRows;
+    } else {
+      const lo = this.animDirtyLo;
+      const rows = this.animDirtyHi - lo + 1;
+      const src = this.animData.subarray(lo * ANIM_TEX_W * 4, (lo + rows) * ANIM_TEX_W * 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, lo, ANIM_TEX_W, rows, gl.RGBA, gl.FLOAT, src);
+    }
+    this.animDirtyLo = Infinity;
+    this.animDirtyHi = -1;
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   setChunkMesh(key: string, data: Float32Array) {
     const gl = this.gl;
     let mesh = this.meshes.get(key);
@@ -370,10 +455,13 @@ export class GLRenderer {
     this.meshes.delete(key);
   }
 
-  beginFrame(bufW: number, bufH: number, camX: number, camY: number, scale: number, snap: number) {
+  beginFrame(bufW: number, bufH: number, camX: number, camY: number, scale: number, snap: number, timeMs = 0) {
     const gl = this.gl;
     this.bufW = bufW;
     this.bufH = bufH;
+    this.flushAnim();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.animTex);
     gl.viewport(0, 0, bufW, bufH);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -386,6 +474,7 @@ export class GLRenderer {
     gl.uniform1f(this.uSnap, snap);
     gl.uniform2f(this.uViewport, bufW, bufH);
     gl.uniform2f(this.uFloorOffset, 0, 0);
+    gl.uniform1f(this.uTime, timeMs % ANIM_TIME_WRAP);
     gl.uniform3f(this.uHlColor, 1.0, 0.82, 0.25);
     gl.uniform1f(this.uHlMix, 0);
   }
@@ -411,6 +500,7 @@ export class GLRenderer {
   drawChunkMesh(key: string) {
     const mesh = this.meshes.get(key);
     if (!mesh || mesh.count === 0) return;
+    this.flushAnim();
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, INSTANCE_STRIDE, 0);
@@ -418,6 +508,7 @@ export class GLRenderer {
     gl.vertexAttribPointer(3, 1, gl.FLOAT, false, INSTANCE_STRIDE, 16);
     gl.vertexAttribPointer(4, 1, gl.FLOAT, false, INSTANCE_STRIDE, 20);
     gl.vertexAttribPointer(5, 1, gl.FLOAT, false, INSTANCE_STRIDE, 24);
+    gl.vertexAttribPointer(6, 2, gl.FLOAT, false, INSTANCE_STRIDE, 28);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, mesh.count);
   }
 
@@ -464,6 +555,7 @@ export class GLRenderer {
     for (const mesh of this.meshes.values()) gl.deleteBuffer(mesh.buffer);
     this.meshes.clear();
     gl.deleteTexture(this.atlas);
+    gl.deleteTexture(this.animTex);
     gl.deleteBuffer(this.quad);
     gl.deleteBuffer(this.hlBuffer);
     gl.deleteBuffer(this.selBuffer);

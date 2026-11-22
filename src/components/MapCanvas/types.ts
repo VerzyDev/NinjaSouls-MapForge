@@ -123,6 +123,7 @@ export interface MapCanvasProps {
   customZones: MapCustomZones | null;
   huntZones: MapCustomZones | null;
   floorChangeIds: Set<number>;
+  floorDownIds: Set<number>;
   onEditCustomZones: (next: MapCustomZones) => void;
   onEditZoneLayer: (layer: ZoneLayer, next: MapCustomZones) => void;
   placingWaypoint: string | null;
@@ -162,6 +163,8 @@ export interface MapCanvasContextInputs {
   showWaypoints: boolean;
   showHouses: boolean;
   showBlocking: boolean;
+  showAnimation: boolean;
+  showTechnical: boolean;
   showShade: boolean;
   showTooltips: boolean;
   tooltipTypes: TooltipTypes;
