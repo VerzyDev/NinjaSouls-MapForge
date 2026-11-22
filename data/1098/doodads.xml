@@ -8,8 +8,6 @@
 	</brush>
 
 	<brush name="green trees" type="doodad" server_lookid="2707" draggable="true" on_blocking="false" thickness="12/100">
-		<item id="2700" chance="10"/>
-		<item id="2701" chance="10"/>
 		<item id="2702" chance="10"/>
 		<item id="2703" chance="10"/>
 		<item id="2705" chance="10"/>
@@ -275,8 +273,6 @@
 	</brush>
 
 	<brush name="trees" type="doodad" server_lookid="2703" draggable="true" on_blocking="false" thickness="12/100">
-		<item id="2700" chance="10"/>
-		<item id="2701" chance="10"/>
 		<item id="2702" chance="10"/>
 		<item id="2703" chance="10"/>
 		<item id="2704" chance="10"/>
