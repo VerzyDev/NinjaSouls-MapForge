@@ -72,6 +72,7 @@ export interface DockApi {
   handleDragStart: (event: DragStartEvent) => void;
   handleDragMove: (event: DragMoveEvent) => void;
   handleDragEnd: (event: DragEndEvent) => void;
+  handleDragCancel: () => void;
   setResizing: (value: boolean) => void;
   resizeColumnWidth: (zone: DockZone, ci: number, dx: number) => void;
   resizePanelHeight: (id: PanelId, dy: number) => void;
@@ -224,6 +225,12 @@ export const useDock = (isContentReady: (id: PanelId) => boolean): DockApi => {
       saveDockLayout(next);
       return next;
     });
+  };
+
+  const handleDragCancel = () => {
+    dragGeom.current = null;
+    setDragging(null);
+    setDropTarget(null);
   };
 
   const resizeColumnWidth = (zone: DockZone, ci: number, dx: number) => {
@@ -389,6 +396,7 @@ export const useDock = (isContentReady: (id: PanelId) => boolean): DockApi => {
     handleDragStart,
     handleDragMove,
     handleDragEnd,
+    handleDragCancel,
     setResizing,
     resizeColumnWidth,
     resizePanelHeight,

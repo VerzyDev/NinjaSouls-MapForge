@@ -65,6 +65,7 @@ const Workspace = ({ dock, tabs, children, progress, renderPanel }: WorkspacePro
       onDragMove={dock.handleDragMove}
       onDragStart={dock.handleDragStart}
       collisionDetection={pointerWithin}
+      onDragCancel={dock.handleDragCancel}
     >
       <div ref={dock.workspaceRef} className="relative flex min-h-0 flex-1 gap-1.5 overflow-hidden bg-toolbar-bg p-1.5">
         <DockSide zone="left" dock={dock} renderPanel={renderPanel} />

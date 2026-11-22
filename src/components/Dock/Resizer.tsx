@@ -73,12 +73,16 @@ const Resizer = ({ side, gap, dir, onResizeEnd, onResizeStart, onResize }: Resiz
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('blur', up);
       setActive(false);
       setGlobalCursor(null);
       onResizeEnd?.();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('blur', up);
   }
 
   const corner = dir === 'xy';
