@@ -1,5 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
+use std::sync::Mutex;
 
 use tauri::ipc::Response;
 
@@ -35,7 +36,7 @@ fn empty_door_id(m: &MapModel, house_id: u32) -> u8 {
 	}
 	(1..=255u16).find(|&i| !used[i as usize]).map(|i| i as u8).unwrap_or(0)
 }
-use crate::materials::{self, Materials};
+use crate::materials::{self, DoodadUnit, Materials};
 use crate::formats::tibia::otb::OtbItems;
 use crate::formats::tibia::otbm::{attrs_key, ContainedItem, ItemAttrs};
 use crate::lua_host::LuaState;
@@ -100,6 +101,35 @@ fn doodad_density(mats: &Materials, brush: u32) -> f32 {
 		p if p >= 0 => p as f32 / 100.0,
 		_ => mats.doodad_density(brush),
 	}
+}
+
+static DOODAD_ALTERNATES: Mutex<BTreeMap<u32, usize>> = Mutex::new(BTreeMap::new());
+
+fn doodad_alternate(brush: u32) -> usize {
+	DOODAD_ALTERNATES.lock().map_or(0, |a| a.get(&brush).copied().unwrap_or(0))
+}
+
+#[tauri::command]
+pub fn next_doodad_alternate(
+	server_id: u16,
+	brush_name: String,
+	materials_state: tauri::State<MaterialsState>,
+) -> Result<(usize, usize), String> {
+	let materials_guard = materials_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let Some(mats) = materials_guard.as_ref() else {
+		return Ok((0, 0));
+	};
+	let Some(brush) = mats.doodad_id_by_name(&brush_name).or_else(|| mats.doodad_brush_for(server_id)) else {
+		return Ok((0, 0));
+	};
+	let count = mats.doodad_alternate_count(brush);
+	if count < 2 {
+		return Ok((0, count));
+	}
+	let mut alternates = DOODAD_ALTERNATES.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let next = (alternates.get(&brush).copied().unwrap_or(0) + 1) % count;
+	alternates.insert(brush, next);
+	Ok((next, count))
 }
 
 fn advance_roll_salt() {
@@ -644,32 +674,38 @@ fn run_paint(
 				continue;
 			}
 			let allow_duplicate = mats.doodad_on_duplicate(brush);
-			let mut cleaned: HashSet<(u16, u16, u32)> = HashSet::new();
-			for (dx, dy, item) in mats.doodad_placement(brush, mix32(tile_seed(x, y))) {
-				let (tx, ty) = (x as i32 + dx, y as i32 + dy);
-				if tx < 0 || ty < 0 || tx > u16::MAX as i32 || ty > u16::MAX as i32 {
+			let mut cleaned: HashSet<(u16, u16, u8, u32)> = HashSet::new();
+			for (dx, dy, dz, item) in mats.doodad_placement(brush, mix32(tile_seed(x, y)), doodad_alternate(brush)) {
+				let (tx, ty, tz) = (x as i32 + dx, y as i32 + dy, z as i32 + dz);
+				if tx < 0 || ty < 0 || tx > u16::MAX as i32 || ty > u16::MAX as i32 || !(0..=15).contains(&tz) {
 					continue;
 				}
-				let (tx, ty) = (tx as u16, ty as u16);
-				let has_ground = first_item_at(m, z, tx, ty).is_some_and(|(c, s)| is_ground_item(place, Some(mats), c, s));
+				let (tx, ty, tz) = (tx as u16, ty as u16, tz as u8);
+				let has_ground = first_item_at(m, tz, tx, ty).is_some_and(|(c, s)| is_ground_item(place, Some(mats), c, s));
 				if !crate::scripting::allow_place(item, has_ground) {
 					continue;
 				}
-				if block_guard && item_blocks(place, otb, item) && tile_has_blocking(m, place, z, tx, ty) {
+				if block_guard && item_blocks(place, otb, item) && tile_has_blocking(m, place, tz, tx, ty) {
 					continue;
 				}
-				if !allow_duplicate && tile_has_doodad(m, mats, brush, z, tx, ty) {
+				if !allow_duplicate && tile_has_doodad(m, mats, brush, tz, tx, ty) {
 					continue;
 				}
 				if let Some(wall_brush) = mats.wall_brush_for(item) {
-					if cleaned.insert((tx, ty, wall_brush)) {
-						tile_stack_mut(m, z, tx, ty).retain(|&(_, s)| mats.wall_brush_for(s) != Some(wall_brush));
+					if cleaned.insert((tx, ty, tz, wall_brush)) {
+						tile_stack_mut(m, tz, tx, ty).retain(|&(_, s)| mats.wall_brush_for(s) != Some(wall_brush));
 					}
 				}
+				let stack = tile_stack_mut(m, tz, tx, ty);
+				if tz != z && stack.iter().any(|&(_, s)| s == item) {
+					continue;
+				}
 				let client = otb.client_id(item).unwrap_or(item);
-				insert_ordered(tile_stack_mut(m, z, tx, ty), place, Some(mats), client, item);
-				touched.insert(chunk_key_of(tx, ty));
-				painted.insert((tx, ty));
+				insert_ordered(stack, place, Some(mats), client, item);
+				if tz == z {
+					touched.insert(chunk_key_of(tx, ty));
+					painted.insert((tx, ty));
+				}
 			}
 			continue;
 		}
@@ -2041,6 +2077,127 @@ fn flip_door(m: &mut MapModel, mats: &Materials, otb: &OtbItems, z: u8, x: u16, 
 	true
 }
 
+fn offset_tile(x: u16, y: u16, z: u8, dx: i32, dy: i32, dz: i32) -> Option<(u16, u16, u8)> {
+	let (tx, ty, tz) = (x as i32 + dx, y as i32 + dy, z as i32 + dz);
+	if tx < 0 || ty < 0 || tx > u16::MAX as i32 || ty > u16::MAX as i32 || !(0..=15).contains(&tz) {
+		return None;
+	}
+	Some((tx as u16, ty as u16, tz as u8))
+}
+
+fn unit_present(m: &MapModel, unit: &DoodadUnit, (ox, oy, oz): (u16, u16, u8)) -> bool {
+	unit.iter().all(|(dx, dy, dz, items)| {
+		offset_tile(ox, oy, oz, *dx, *dy, *dz).is_some_and(|(tx, ty, tz)| {
+			with_stack(m, tz, tx, ty, |stack| items.iter().all(|id| stack.iter().any(|&(_, s)| s == *id)))
+		})
+	})
+}
+
+fn locate_unit(m: &MapModel, units: &[DoodadUnit], z: u8, x: u16, y: u16) -> Option<(usize, (u16, u16, u8))> {
+	let mut partial = None;
+	for &(_, s) in stack_at(m, z, x, y).iter().rev() {
+		for (ui, unit) in units.iter().enumerate() {
+			for (dx, dy, dz, items) in unit {
+				if !items.contains(&s) {
+					continue;
+				}
+				let Some(origin) = offset_tile(x, y, z, -dx, -dy, -dz) else {
+					continue;
+				};
+				if unit_present(m, unit, origin) {
+					return Some((ui, origin));
+				}
+				partial.get_or_insert((ui, origin));
+			}
+		}
+	}
+	partial
+}
+
+fn unit_area(units: &[DoodadUnit], z: u8, x: u16, y: u16) -> HashMap<u8, Vec<(u16, u16)>> {
+	let reach = units.iter().flatten().map(|(dx, dy, _, _)| dx.abs().max(dy.abs())).max().unwrap_or(0) * 2;
+	let depth = units.iter().flatten().map(|(_, _, dz, _)| dz.abs()).max().unwrap_or(0) * 2;
+	let mut area: HashMap<u8, Vec<(u16, u16)>> = HashMap::new();
+	for dz in -depth..=depth {
+		for dy in -reach..=reach {
+			for dx in -reach..=reach {
+				if let Some((tx, ty, tz)) = offset_tile(x, y, z, dx, dy, dz) {
+					area.entry(tz).or_default().push((tx, ty));
+				}
+			}
+		}
+	}
+	area
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn cycle_doodad(
+	map_id: u32,
+	z: u8,
+	x: u16,
+	y: u16,
+	server_id: u16,
+	brush_name: String,
+	otb_state: tauri::State<OtbState>,
+	map_state: tauri::State<MapState>,
+	materials_state: tauri::State<MaterialsState>,
+	placement_state: tauri::State<PlacementState>,
+) -> Result<Vec<(u8, u32)>, String> {
+	let otb_guard = otb_state.read().map_err(|e| format!("Lock error: {}", e))?;
+	let empty = OtbItems::default();
+	let otb = otb_guard.as_ref().unwrap_or(&empty);
+	let materials_guard = materials_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let Some(mats) = materials_guard.as_ref() else {
+		return Ok(Vec::new());
+	};
+	let Some(brush) = mats.doodad_id_by_name(&brush_name).or_else(|| mats.doodad_brush_for(server_id)) else {
+		return Ok(Vec::new());
+	};
+	let units = mats.doodad_units(brush);
+	if units.len() < 2 {
+		return Ok(Vec::new());
+	}
+	let place = placement_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+
+	let mut guard = map_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let m = guard.maps.get_mut(&map_id).ok_or("map not loaded")?;
+	for (tz, tiles) in unit_area(&units, z, x, y) {
+		m.ensure_tiles(tz, &tiles, otb)?;
+	}
+	let Some((current, (ox, oy, oz))) = locate_unit(m, &units, z, x, y) else {
+		return Ok(Vec::new());
+	};
+	let next = &units[(current + 1) % units.len()];
+
+	m.record_begin();
+	let mut touched: HashSet<(u8, u32)> = HashSet::new();
+	for (dx, dy, dz, items) in &units[current] {
+		let Some((tx, ty, tz)) = offset_tile(ox, oy, oz, *dx, *dy, *dz) else {
+			continue;
+		};
+		let stack = tile_stack_mut(m, tz, tx, ty);
+		for id in items {
+			if let Some(i) = stack.iter().rposition(|&(_, s)| s == *id) {
+				stack.remove(i);
+				touched.insert((tz, chunk_key_of(tx, ty)));
+			}
+		}
+	}
+	for (dx, dy, dz, items) in next {
+		let Some((tx, ty, tz)) = offset_tile(ox, oy, oz, *dx, *dy, *dz) else {
+			continue;
+		};
+		let stack = tile_stack_mut(m, tz, tx, ty);
+		for &id in items {
+			insert_ordered(stack, &place, Some(mats), otb.client_id(id).unwrap_or(id), id);
+		}
+		touched.insert((tz, chunk_key_of(tx, ty)));
+	}
+	m.record_commit(ACTION_PAINT);
+	Ok(touched.into_iter().collect())
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub fn erase_brush(
@@ -3207,6 +3364,16 @@ mod tests {
 		borderize(&mut m, &mats, &place, &otb, 7, &tiles, true, true);
 		let forced = stack_at(&m, 7, 51, 51).iter().any(|&(_, s)| (4468..=4479).contains(&s));
 		assert!(forced, "border brush forces the mountain gravel (border 29)");
+	}
+
+	#[test]
+	fn doodad_units_list_singles_then_composites() {
+		let mats = Materials::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/1098")).unwrap();
+		let brush = mats.doodad_id_by_name("dead trees").expect("dead trees doodad");
+		let units = mats.doodad_units(brush);
+		assert_eq!(units.len(), 9);
+		assert_eq!(units[0], vec![(0, 0, 0, vec![2709u16])]);
+		assert_eq!(units[7], vec![(0, 0, 0, vec![2713u16]), (1, 0, 0, vec![2714u16])]);
 	}
 
 	#[test]

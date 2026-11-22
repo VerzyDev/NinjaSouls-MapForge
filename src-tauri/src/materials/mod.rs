@@ -8,7 +8,7 @@ mod ground;
 mod parse;
 mod wall;
 
-pub use doodad::DoodadBrush;
+pub use doodad::{DoodadBrush, DoodadUnit};
 pub use ground::{BorderBlock, BorderResult, GroundBrush, SpecificCase};
 pub use wall::{DoorItem, WallBrush};
 pub(crate) use wall::WALL_UNTOUCHABLE;
@@ -304,14 +304,13 @@ impl Materials {
 			if let Some(look) = raw.look {
 				server_to_doodad.insert(look, id);
 			}
-			for &(item_id, _) in &raw.singles {
+			for &(item_id, _) in raw.alternates.iter().flat_map(|a| a.singles.iter()) {
 				server_to_doodad.entry(item_id).or_insert(id);
 			}
 			doodads.push(DoodadBrush {
 				id,
 				name: raw.name,
-				singles: raw.singles,
-				composites: raw.composites,
+				alternates: raw.alternates,
 				thickness: raw.thickness,
 				on_duplicate: raw.on_duplicate,
 			});
@@ -509,15 +508,28 @@ mod tests {
 		assert!(!m.doodads.is_empty(), "doodad brushes parsed");
 
 		let tufts = m.doodad_brush_for(6216).expect("grass tufts doodad resolves");
-		let single = m.doodad_placement(tufts, 0);
+		let single = m.doodad_placement(tufts, 0, 0);
 		assert_eq!(single.len(), 1, "grass tufts is single-tile");
 		assert_eq!((single[0].0, single[0].1), (0, 0), "single doodad stamps at the cursor");
 
 		let has_multi = m
 			.doodads
 			.iter()
-			.any(|d| (0..32u32).any(|s| m.doodad_placement(d.id, s).iter().any(|&(dx, dy, _)| dx != 0 || dy != 0)));
+			.any(|d| (0..32u32).any(|s| m.doodad_placement(d.id, s, 0).iter().any(|&(dx, dy, _, _)| dx != 0 || dy != 0)));
 		assert!(has_multi, "at least one doodad stamps an offset composite tile");
+	}
+
+	#[test]
+	fn doodad_alternates_pick_one_direction_with_upper_floor_tile() {
+		let m = Materials::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/1098")).unwrap();
+		let ramp = m.doodad_id_by_name("konoha ramp").expect("konoha ramp doodad");
+		assert_eq!(m.doodad_alternate_count(ramp), 4, "south, east, north, west");
+		for (alt, stair) in [(0, 39684u16), (1, 39690), (2, 39688), (3, 39686)] {
+			let placed = m.doodad_placement(ramp, 7, alt);
+			assert!(placed.contains(&(0, 0, 0, stair)), "alternate {alt} places its own stair");
+			assert!(placed.contains(&(0, 0, -1, 459)), "alternate {alt} puts the floor-down item one floor up");
+		}
+		assert_eq!(m.doodad_placement(ramp, 7, 4), m.doodad_placement(ramp, 7, 0), "alternate index wraps");
 	}
 
 	#[test]

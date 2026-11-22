@@ -99,6 +99,7 @@ import {
   paintZone,
   EditResult,
   eraseBrush,
+  cycleDoodad,
   switchDoor,
   deleteItem,
   groundMask,
@@ -652,6 +653,9 @@ export function useMapInteraction(deps: InteractionDeps) {
       .then((result) => {
         if (result.touched.length === 0) for (let i = 0; i < xs.length; i++) tiles.queueRefetch(xs[i], ys[i], pos.z);
         else applyPaintResult(result, pos.z);
+        if (brush.kind === 'doodad' && pos.z > 0) {
+          for (const k of result.touched) tiles.queueRefetch((k >>> 16) * CHUNK, (k & 0xffff) * CHUNK, pos.z - 1);
+        }
       })
       .catch((err) => console.error('Failed to paint tile', err));
   }
@@ -2758,6 +2762,19 @@ export function useMapInteraction(deps: InteractionDeps) {
       return;
     }
     if (canBrush) {
+      if (e.altKey && !e.ctrlKey && brush!.kind === 'doodad') {
+        const pos = tileAt(e);
+        cycleDoodad(inputs.current.map.id, pos.z, pos.x, pos.y, brush!.serverId!, brush!.name)
+          .then((touched) => {
+            if (touched.length === 0) {
+              emit(`No ${brush!.name} variant to cycle here`);
+              return;
+            }
+            return refetchTagged(touched);
+          })
+          .catch((err) => console.error('Failed to cycle doodad', err));
+        return;
+      }
       if (e.ctrlKey) {
         scene.erasing.current = true;
         scene.eraseBrushId.current = brush!.serverId!;

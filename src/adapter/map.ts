@@ -342,6 +342,21 @@ export async function eraseBrush(
   return invoke<number[]>('erase_brush', { mapId, z, xs, ys, serverId, automagic });
 }
 
+export async function cycleDoodad(
+  mapId: number,
+  z: number,
+  x: number,
+  y: number,
+  serverId: number,
+  brushName: string
+): Promise<[number, number][]> {
+  return invoke<[number, number][]>('cycle_doodad', { mapId, z, x, y, serverId, brushName });
+}
+
+export async function nextDoodadAlternate(serverId: number, brushName: string): Promise<[number, number]> {
+  return invoke<[number, number]>('next_doodad_alternate', { serverId, brushName });
+}
+
 export async function switchDoor(mapId: number, z: number, x: number, y: number): Promise<number[]> {
   return invoke<number[]>('switch_door', { mapId, z, x, y });
 }

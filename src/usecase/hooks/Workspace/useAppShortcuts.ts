@@ -23,12 +23,14 @@ interface ShortcutActions {
   toggleCreatures: () => void;
   toggleTooltips: () => void;
   toggleBlocking: () => void;
+  toggleAnimation: () => void;
   toggleHouses: () => void;
   toggleWaypoints: () => void;
   toggleSpawns: () => void;
   cycleReference: () => void;
   toggleGroundBlocksFill: () => void;
   toggleFloodContiguous: () => void;
+  rotateBrush: () => void;
 }
 
 const APP_KEYBINDS = [
@@ -44,11 +46,13 @@ const APP_KEYBINDS = [
   'map.statistics',
   'map.refreshAssets',
   'map.shortcuts',
+  'tool.rotateBrush',
   'view.minimap',
   'view.shade',
   'view.creatures',
   'view.tooltips',
   'view.blocking',
+  'view.animation',
   'view.groundBlocksFill',
   'view.floodContiguous',
   'view.cycleReference',
@@ -104,11 +108,13 @@ export const useAppShortcuts = (actions: ShortcutActions) => {
         'map.statistics': a.openMapStatistics,
         'map.refreshAssets': a.refreshAssets,
         'map.shortcuts': a.openShortcuts,
+        'tool.rotateBrush': a.rotateBrush,
         'view.minimap': a.toggleMinimap,
         'view.shade': a.toggleShade,
         'view.creatures': a.toggleCreatures,
         'view.tooltips': a.toggleTooltips,
         'view.blocking': a.toggleBlocking,
+        'view.animation': a.toggleAnimation,
         'view.groundBlocksFill': a.toggleGroundBlocksFill,
         'view.floodContiguous': a.toggleFloodContiguous,
         'view.cycleReference': a.cycleReference,

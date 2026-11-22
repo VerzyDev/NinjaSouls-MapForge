@@ -132,29 +132,56 @@ export async function loadItemCaps(serverIds: number[]): Promise<ItemCaps[]> {
   return invoke<ItemCaps[]>('item_caps', { serverIds });
 }
 
-export async function loadFloorChangeIds(mapPath: string): Promise<Set<number>> {
-  const ids = new Set<number>();
+export interface ServerItemInfo {
+  floorChange: Set<number>;
+  floorDown: Set<number>;
+  rotateTo: Map<number, number>;
+}
+
+interface ServerItemEntry {
+  id?: number;
+  fromid?: number;
+  toid?: number;
+  name?: string;
+  floorchange?: unknown;
+  rotateTo?: number;
+}
+
+const entryIds = (item: ServerItemEntry): number[] => {
+  if (item.id != null) return [item.id];
+  if (item.fromid == null || item.toid == null) return [];
+  const ids: number[] = [];
+  for (let id = item.fromid; id <= item.toid; id++) ids.push(id);
+  return ids;
+};
+
+export async function loadServerItemInfo(mapPath: string): Promise<ServerItemInfo> {
+  const info: ServerItemInfo = { floorChange: new Set(), floorDown: new Set(), rotateTo: new Map() };
   const dir = mapPath.replace(/[^\\/]+$/, '');
   let content: string;
   try {
     content = await invoke<string>('read_file_text', { path: `${dir}../items/items.json` });
   } catch {
-    return ids;
+    return info;
   }
   try {
-    const file = JSON.parse(content) as {
-      items?: { id?: number; fromid?: number; toid?: number; name?: string; floorchange?: unknown }[];
-    };
+    const file = JSON.parse(content) as { items?: ServerItemEntry[] };
     for (const item of file.items ?? []) {
       // Ladders change floor through action scripts, so items.json has no floorchange for them.
-      if (!item.floorchange && !item.name?.toLowerCase().includes('ladder')) continue;
-      if (item.id != null) ids.add(item.id);
-      if (item.fromid != null && item.toid != null) for (let id = item.fromid; id <= item.toid; id++) ids.add(id);
+      const floorChange = !!item.floorchange || !!item.name?.toLowerCase().includes('ladder');
+      const rotateTo = typeof item.rotateTo === 'number' && item.rotateTo > 0 ? item.rotateTo : null;
+      if (!floorChange && rotateTo == null) continue;
+      const floorDown = item.floorchange === 'down';
+      for (const id of entryIds(item)) {
+        if (floorChange) info.floorChange.add(id);
+        if (floorDown) info.floorDown.add(id);
+        if (rotateTo != null) info.rotateTo.set(id, rotateTo);
+      }
     }
   } catch {
-    return ids;
+    return info;
   }
-  return ids;
+  return info;
 }
 
 export async function loadItemTypes(dir: string): Promise<Map<number, string>> {

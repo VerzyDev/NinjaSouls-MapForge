@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::doodad::DoodadComposite;
+use super::doodad::{DoodadAlternate, DoodadComposite};
 use super::geometry::{edge_index, AutoBorder};
 use super::wall::{door_type_needs_open, door_types, wall_alignment, wall_edge_bit, DoorItem, WallCond, WallSpecific, WALL_ALIGNMENT_COUNT};
 use super::AlignNode;
@@ -57,8 +57,7 @@ pub(crate) struct RawDoodad {
 	pub(crate) look: Option<u16>,
 	pub(crate) thickness: (i32, i32),
 	pub(crate) on_duplicate: bool,
-	pub(crate) singles: Vec<(u16, i32)>,
-	pub(crate) composites: Vec<DoodadComposite>,
+	pub(crate) alternates: Vec<DoodadAlternate>,
 }
 
 fn parse_specific(node: roxmltree::Node) -> RawSpecific {
@@ -352,13 +351,14 @@ fn parse_composite(node: roxmltree::Node) -> DoodadComposite {
 	for tile in node.children().filter(|n| n.has_tag_name("tile")) {
 		let dx = tile.attribute("x").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
 		let dy = tile.attribute("y").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+		let dz = tile.attribute("z").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
 		let items: Vec<u16> = tile
 			.children()
 			.filter(|n| n.has_tag_name("item"))
 			.filter_map(|i| i.attribute("id").and_then(|v| v.parse::<u16>().ok()))
 			.collect();
 		if !items.is_empty() {
-			tiles.push((dx, dy, items));
+			tiles.push((dx, dy, dz, items));
 		}
 	}
 	DoodadComposite { chance, tiles }
@@ -382,31 +382,32 @@ pub(crate) fn parse_doodads(xml: &str) -> Result<Vec<RawDoodad>, String> {
 		let look = node.attribute("server_lookid").and_then(|v| v.parse::<u16>().ok());
 		let thickness = node.attribute("thickness").and_then(parse_thickness).unwrap_or((0, 0));
 		let on_duplicate = node.attribute("on_duplicate").is_some_and(|v| v == "true" || v == "1");
-		let mut singles = Vec::new();
-		let mut composites = Vec::new();
-
-		let take_item = |n: &roxmltree::Node, singles: &mut Vec<(u16, i32)>| {
-			if let Some(id) = n.attribute("id").and_then(|v| v.parse::<u16>().ok()) {
-				let chance = n.attribute("chance").and_then(|v| v.parse::<i32>().ok()).unwrap_or(1).max(0);
-				singles.push((id, chance));
+		let take = |n: roxmltree::Node, into: &mut DoodadAlternate| match n.tag_name().name() {
+			"item" => {
+				if let Some(id) = n.attribute("id").and_then(|v| v.parse::<u16>().ok()) {
+					let chance = n.attribute("chance").and_then(|v| v.parse::<i32>().ok()).unwrap_or(1).max(0);
+					into.singles.push((id, chance));
+				}
 			}
+			"composite" => into.composites.push(parse_composite(n)),
+			_ => {}
 		};
 
+		let mut base = DoodadAlternate::default();
+		let mut alternates = Vec::new();
 		for child in node.children() {
-			match child.tag_name().name() {
-				"item" => take_item(&child, &mut singles),
-				"composite" => composites.push(parse_composite(child)),
-				"alternate" => {
-					for alt in child.children() {
-						match alt.tag_name().name() {
-							"item" => take_item(&alt, &mut singles),
-							"composite" => composites.push(parse_composite(alt)),
-							_ => {}
-						}
-					}
+			if child.has_tag_name("alternate") {
+				let mut alt = DoodadAlternate::default();
+				for n in child.children() {
+					take(n, &mut alt);
 				}
-				_ => {}
+				alternates.push(alt);
+			} else {
+				take(child, &mut base);
 			}
+		}
+		if !base.singles.is_empty() || !base.composites.is_empty() || alternates.is_empty() {
+			alternates.insert(0, base);
 		}
 
 		out.push(RawDoodad {
@@ -414,8 +415,7 @@ pub(crate) fn parse_doodads(xml: &str) -> Result<Vec<RawDoodad>, String> {
 			look,
 			thickness,
 			on_duplicate,
-			singles,
-			composites,
+			alternates,
 		});
 	}
 	Ok(out)

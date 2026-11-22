@@ -14,7 +14,7 @@ import MapTowns from '~/components/MapTowns';
 import IdMarkers from '~/components/IdMarkers';
 import MapCanvas from '~/components/MapCanvas';
 import Workspace from '~/components/Workspace';
-import { openDataDir, loadFloorChangeIds } from '~/adapter/assets';
+import { mapClientIds, openDataDir, ServerItemInfo, loadServerItemInfo } from '~/adapter/assets';
 import { LoadedSprite } from '~/domain/sprite';
 import { loadSprites } from '~/adapter/sprites';
 import { hasSidecars } from '~/lib/map/sidecars';
@@ -78,7 +78,7 @@ import { AssetsProvider, useAssetsBundle } from '~/usecase/context/AssetsContext
 import { useReplaceItemWindow } from '~/usecase/hooks/Workspace/useReplaceItemWindow';
 import ImportMapDialog, { HouseImportMode, ImportMapRequest } from '~/components/ImportMapDialog';
 import { useEditorSettings, EditorSettingsProvider } from '~/usecase/context/EditorSettingsContext';
-import { houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview } from '~/adapter/map';
+import { houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview, nextDoodadAlternate } from '~/adapter/map';
 import { getTowns, packChunkKey, stripActionIds, stripUniqueIds, getMapProperties, setMapProperties } from '~/adapter/map';
 import {
   Dialog,
@@ -90,6 +90,8 @@ import {
 } from '~/components/commons/ui/dialog';
 
 import './styles/index.css';
+
+const EMPTY_SERVER_ITEM_INFO: ServerItemInfo = { floorChange: new Set(), floorDown: new Set(), rotateTo: new Map() };
 
 const dirOf = (path: string) => path.replace(/[^\\/]+$/, '');
 const spawnFileFallback = (path: string) => (path.split(/[\\/]/).pop() ?? 'map.otbm').replace(/\.otbm$/i, '-spawn.json');
@@ -229,6 +231,7 @@ const App = () => {
     toggleCreatures,
     toggleTooltips,
     toggleBlocking,
+    toggleAnimation,
     toggleHouses,
     toggleWaypoints,
     toggleSpawns,
@@ -237,7 +240,7 @@ const App = () => {
     autoSave,
     autoSaveDelay
   } = useEditorSettings();
-  const { setPaletteCategory, referenceImage, patchReferenceImage, selectBrush, zoneLayer } = useTool();
+  const { setPaletteCategory, referenceImage, patchReferenceImage, selectBrush, activeBrush, zoneLayer } = useTool();
 
   const cycleReference = () => {
     if (!referenceImage) return;
@@ -594,20 +597,50 @@ const App = () => {
   );
   huntZonesRef.current = huntZones;
 
-  const [floorChangeIds, setFloorChangeIds] = React.useState<Set<number>>(() => new Set());
+  const [serverItemInfo, setServerItemInfo] = React.useState<ServerItemInfo>(EMPTY_SERVER_ITEM_INFO);
+  const floorChangeIds = serverItemInfo.floorChange;
   React.useEffect(() => {
     if (!active?.path) {
-      setFloorChangeIds(new Set());
+      setServerItemInfo(EMPTY_SERVER_ITEM_INFO);
       return;
     }
     let cancelled = false;
-    void loadFloorChangeIds(active.path).then((ids) => {
-      if (!cancelled) setFloorChangeIds(ids);
+    void loadServerItemInfo(active.path).then((info) => {
+      if (!cancelled) setServerItemInfo(info);
     });
     return () => {
       cancelled = true;
     };
   }, [active?.path]);
+
+  const rotateBrush = () => {
+    const from = activeBrush?.serverId;
+    if (activeBrush?.lookType != null || from == null) return;
+    if (activeBrush.kind === 'doodad') {
+      const name = activeBrush.name;
+      void nextDoodadAlternate(from, name).then(([index, count]) => {
+        handleStatus(count < 2 ? `${name} has no alternates` : `${name}: alternate ${index + 1}/${count}`);
+      });
+      return;
+    }
+    const to = serverItemInfo.rotateTo.get(from);
+    if (to == null) {
+      handleStatus(`Item ${from} has no rotation`);
+      return;
+    }
+    void mapClientIds([to]).then(([clientId]) => {
+      const thing = clientId ? assets?.items.get(clientId) : undefined;
+      selectBrush({
+        key: `raw-${to}`,
+        name: itemNames?.get(to) || `Item ${to}`,
+        kind: 'rawItem',
+        serverId: to,
+        isGround: thing?.isGround ?? false,
+        cols: thing?.width ?? 1,
+        rows: thing?.height ?? 1
+      });
+    });
+  };
 
   const handleEditHuntZones = React.useCallback(
     (next: MapCustomZones) => {
@@ -995,12 +1028,14 @@ const App = () => {
     toggleCreatures,
     toggleTooltips,
     toggleBlocking,
+    toggleAnimation,
     toggleHouses,
     toggleWaypoints,
     toggleSpawns,
     cycleReference,
     toggleGroundBlocksFill,
-    toggleFloodContiguous
+    toggleFloodContiguous,
+    rotateBrush
   });
 
   savingRef.current = !!saving;
@@ -1340,6 +1375,7 @@ const App = () => {
             customZones={layerZones}
             huntZones={huntZones}
             floorChangeIds={floorChangeIds}
+            floorDownIds={serverItemInfo.floorDown}
             refetchRef={mapRefetchRef}
             stackPickRef={stackPickRef}
             initialCenter={active.center}
