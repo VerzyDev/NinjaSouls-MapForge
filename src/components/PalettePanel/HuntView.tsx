@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '~/usecase/classNames';
-import { MapSpawns } from '~/domain/creature';
+import { MapSpawns, CreaturePlacement } from '~/domain/creature';
 import { PaletteTileset } from '~/domain/palette';
 import { Input } from '~/components/commons/ui/input';
 import { Hint } from '~/components/commons/ui/tooltip';
@@ -126,9 +126,47 @@ interface HuntViewProps {
   zones: MapCustomZones | null;
   spawns: MapSpawns | null;
   onEditZones: (next: MapCustomZones) => void;
+  onGotoZone: (id: number) => void;
 }
 
-const HuntView = ({ creatureTilesets, zones, spawns, onEditZones }: HuntViewProps) => {
+const mostCommon = (values: number[]) => {
+  const tally = new Map<number, number>();
+  let best = values[0];
+  for (const v of values) {
+    const n = (tally.get(v) ?? 0) + 1;
+    tally.set(v, n);
+    if (n > (tally.get(best) ?? 0)) best = v;
+  }
+  return best;
+};
+
+const zoneSpawnMonsters = (placements: CreaturePlacement[], target: number): HuntMonster[] => {
+  const byName = new Map<string, CreaturePlacement[]>();
+  for (const p of placements) {
+    const list = byName.get(p.name);
+    if (list) list.push(p);
+    else byName.set(p.name, [p]);
+  }
+  const total = placements.length;
+  const scale = total > target ? target / total : 1;
+  return [...byName.values()]
+    .sort((a, b) => b.length - a.length)
+    .map((list) => {
+      const p = list[0];
+      return {
+        name: p.name,
+        lookType: p.lookType,
+        head: p.head,
+        body: p.body,
+        legs: p.legs,
+        feet: p.feet,
+        spawntime: mostCommon(list.map((x) => x.spawntime)),
+        count: Math.max(1, Math.round(list.length * scale))
+      };
+    });
+};
+
+const HuntView = ({ creatureTilesets, zones, spawns, onEditZones, onGotoZone }: HuntViewProps) => {
   const {
     huntMeta,
     huntArea,
@@ -166,11 +204,18 @@ const HuntView = ({ creatureTilesets, zones, spawns, onEditZones }: HuntViewProp
   const zoneList = React.useMemo(() => sortCustomZones(zones?.list ?? []), [zones]);
   const tileCounts = React.useMemo(() => (zones ? customZoneTileCounts(zones) : new Map<number, number>()), [zones]);
   const zoneTiles = zoneId != null ? (tileCounts.get(zoneId) ?? 0) : 0;
-  const zoneMonsters = React.useMemo(() => {
-    if (zoneId == null || !spawns) return 0;
-    const inZone = customZoneMatcher(zones, zoneId);
-    return spawns.placements.filter((p) => !p.isNpc && inZone(p)).length;
-  }, [spawns, zones, zoneId]);
+  const zonePlacementsOf = React.useCallback(
+    (id: number) => {
+      if (!spawns) return [];
+      const inZone = customZoneMatcher(zones, id);
+      return spawns.placements.filter((p) => !p.isNpc && inZone(p));
+    },
+    [spawns, zones]
+  );
+  const zoneMonsters = React.useMemo(
+    () => (zoneId == null ? 0 : zonePlacementsOf(zoneId).length),
+    [zonePlacementsOf, zoneId]
+  );
   const painting = zoneId != null && activeTool === 'custom_zone' && zoneLayer === 'hunt' && activeCustomZoneId === zoneId;
   const total = huntMonsters.reduce((sum, m) => sum + m.count, 0);
   const layoutSize = total > 0 ? total : (cfg?.boxSize ?? 8);
@@ -283,7 +328,11 @@ const HuntView = ({ creatureTilesets, zones, spawns, onEditZones }: HuntViewProp
     setZoneId(next);
     setHuntAreaSelecting(false);
     requestHuntClear();
-    if (next != null) setZoneLayer('hunt');
+    if (next == null) return;
+    setZoneLayer('hunt');
+    onGotoZone(next);
+    const existing = zonePlacementsOf(next);
+    if (existing.length > 0) setHuntMonsters(zoneSpawnMonsters(existing, cfg?.boxSize ?? 8));
   };
 
   const newZone = () => {

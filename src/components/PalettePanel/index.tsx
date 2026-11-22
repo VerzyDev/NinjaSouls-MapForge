@@ -54,6 +54,7 @@ interface PalettePanelProps {
   spawns: MapSpawns | null;
   onEditCustomZones: (next: MapCustomZones) => void;
   onGotoZone: (id: number) => void;
+  onGotoHuntZone: (id: number) => void;
   onEditHuntZones: (next: MapCustomZones) => void;
   creatureTilesets?: PaletteTileset[];
   creatureNeedsPicker?: boolean;
@@ -93,6 +94,7 @@ const PalettePanel = ({
   spawns,
   onEditCustomZones,
   onGotoZone,
+  onGotoHuntZone,
   onEditHuntZones,
   creatureTilesets,
   creatureNeedsPicker,
@@ -464,6 +466,7 @@ const PalettePanel = ({
           spawns={spawns}
           huntZones={huntZones}
           onEditHuntZones={onEditHuntZones}
+          onGotoHuntZone={onGotoHuntZone}
           creatureTilesets={creatureTilesets}
         />
       ) : (

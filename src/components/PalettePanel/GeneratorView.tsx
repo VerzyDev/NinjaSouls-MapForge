@@ -304,9 +304,10 @@ interface GeneratorViewProps {
   huntZones: MapCustomZones | null;
   spawns: MapSpawns | null;
   onEditHuntZones: (next: MapCustomZones) => void;
+  onGotoHuntZone: (id: number) => void;
 }
 
-const GeneratorView = ({ creatureTilesets, huntZones, spawns, onEditHuntZones }: GeneratorViewProps) => {
+const GeneratorView = ({ creatureTilesets, huntZones, spawns, onEditHuntZones, onGotoHuntZone }: GeneratorViewProps) => {
   const [mode, setMode] = React.useState<GenMode>('terrain');
   const restored = React.useRef(false);
 
@@ -330,7 +331,13 @@ const GeneratorView = ({ creatureTilesets, huntZones, spawns, onEditHuntZones }:
     <div className="flex min-h-0 flex-1 flex-col">
       <ModeToggle mode={mode} onMode={setMode} />
       {mode === 'hunt' ? (
-        <HuntView spawns={spawns} zones={huntZones} onEditZones={onEditHuntZones} creatureTilesets={creatureTilesets} />
+        <HuntView
+          spawns={spawns}
+          zones={huntZones}
+          onGotoZone={onGotoHuntZone}
+          onEditZones={onEditHuntZones}
+          creatureTilesets={creatureTilesets}
+        />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
           <GeneratorPanel />

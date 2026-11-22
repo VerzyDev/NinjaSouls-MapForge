@@ -935,11 +935,15 @@ const App = () => {
     mapHighlightRef.current?.(x, y, z, clientId);
   };
 
-  const gotoZone = (id: number) => {
-    const focus = layerZones && customZoneFocus(layerZones, id, active?.floorZ ?? 7);
+  const gotoZoneIn = (zones: MapCustomZones | null, id: number) => {
+    const focus = zones && customZoneFocus(zones, id, active?.floorZ ?? 7);
     if (focus) gotoPosition(focus.x, focus.y, focus.z);
     else handleStatus(`Zone ${id} has no tiles`);
   };
+
+  const gotoZone = (id: number) => gotoZoneIn(layerZones, id);
+
+  const gotoHuntZone = (id: number) => gotoZoneIn(huntZones, id);
 
   const pendingItemsRefresh = React.useRef(false);
 
@@ -1061,6 +1065,7 @@ const App = () => {
           dragHandle={handle}
           waypoints={waypoints}
           onGotoZone={gotoZone}
+          onGotoHuntZone={gotoHuntZone}
           onGotoHouse={gotoHouse}
           customZones={layerZones}
           huntZones={huntZones}
