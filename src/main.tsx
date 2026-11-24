@@ -78,7 +78,7 @@ import { AssetsProvider, useAssetsBundle } from '~/usecase/context/AssetsContext
 import { useReplaceItemWindow } from '~/usecase/hooks/Workspace/useReplaceItemWindow';
 import ImportMapDialog, { HouseImportMode, ImportMapRequest } from '~/components/ImportMapDialog';
 import { useEditorSettings, EditorSettingsProvider } from '~/usecase/context/EditorSettingsContext';
-import { houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview, nextDoodadAlternate } from '~/adapter/map';
+import { houseFocus, houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview, nextDoodadAlternate } from '~/adapter/map';
 import { getTowns, packChunkKey, stripActionIds, stripUniqueIds, getMapProperties, setMapProperties } from '~/adapter/map';
 import {
   Dialog,
@@ -562,7 +562,17 @@ const App = () => {
     };
   }, [activeMapId, townsOpen]);
 
-  const gotoHouse = (h: House) => gotoPosition(h.entryX, h.entryY, h.entryZ);
+  const gotoHouseRequest = React.useRef(0);
+  const gotoHouse = async (h: House) => {
+    if (!active) return;
+    const request = ++gotoHouseRequest.current;
+    const tabId = active.id;
+    const focus = await houseFocus(active.map.id, h.id, active.floorZ).catch(() => null);
+    if (request !== gotoHouseRequest.current || activeIdRef.current !== tabId) return;
+    if (focus) gotoPosition(focus.x, focus.y, focus.z);
+    else if (h.entryX !== 0 || h.entryY !== 0) gotoPosition(h.entryX, h.entryY, h.entryZ);
+    else handleStatus(`${h.name} has no tiles`);
+  };
 
   const handleEditHouses = React.useCallback(
     (next: MapHouses) => {

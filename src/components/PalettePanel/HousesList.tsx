@@ -41,9 +41,10 @@ const HousesList = ({ houses, towns, onEdit, onGoto }: HousesListProps) => {
     });
   }, [houses, towns, query, townFilter]);
 
-  const selectHouse = (id: number) => {
-    setActiveHouse(id);
+  const selectHouse = (house: House) => {
+    setActiveHouse(house.id);
     if (activeTool !== 'house' && activeTool !== 'house_exit') setActiveTool('house');
+    onGoto(house);
   };
 
   React.useEffect(() => {
@@ -151,8 +152,7 @@ const HousesList = ({ houses, towns, onEdit, onGoto }: HousesListProps) => {
             <div
               key={h.id}
               data-house-id={h.id}
-              onDoubleClick={() => onGoto(h)}
-              onClick={() => selectHouse(h.id)}
+              onClick={() => selectHouse(h)}
               className={cn(
                 'group flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs',
                 activeHouseId === h.id ? 'bg-primary/20 text-foreground' : 'hover:bg-accent'

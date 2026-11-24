@@ -1297,6 +1297,61 @@ pub fn house_sizes(
 	Ok(sizes)
 }
 
+fn house_focus_tile(m: &MapModel, house_id: u32, preferred_z: u8) -> Option<(u16, u16, u8)> {
+	let mut floors: BTreeMap<u8, HashSet<(u16, u16)>> = BTreeMap::new();
+	for (&z, floor) in &m.floors {
+		for &(start, end) in floor.values() {
+			for t in start as usize..end as usize {
+				if m.house_ids.get(t) == Some(&house_id) {
+					floors.entry(z).or_default().insert((m.tile_x[t], m.tile_y[t]));
+				}
+			}
+		}
+	}
+	for (&z, chunks) in &m.house_edits {
+		for posmap in chunks.values() {
+			for (&pos, &id) in posmap {
+				let tile = ((pos >> 16) as u16, (pos & 0xFFFF) as u16);
+				if id == house_id {
+					floors.entry(z).or_default().insert(tile);
+				} else if let Some(tiles) = floors.get_mut(&z) {
+					tiles.remove(&tile);
+				}
+			}
+		}
+	}
+	floors.retain(|_, tiles| !tiles.is_empty());
+	let (&z, tiles) = floors
+		.get_key_value(&preferred_z)
+		.or_else(|| floors.iter().max_by_key(|(_, tiles)| tiles.len()))?;
+	let n = tiles.len() as i64;
+	let cx = tiles.iter().map(|t| t.0 as i64).sum::<i64>() / n;
+	let cy = tiles.iter().map(|t| t.1 as i64).sum::<i64>() / n;
+	let &(x, y) = tiles
+		.iter()
+		.min_by_key(|&&(x, y)| ((x as i64 - cx).pow(2) + (y as i64 - cy).pow(2), x, y))?;
+	Some((x, y, z))
+}
+
+#[tauri::command]
+pub fn house_focus(
+	map_id: u32,
+	house_id: u32,
+	preferred_z: u8,
+	otb_state: tauri::State<OtbState>,
+	map_state: tauri::State<MapState>,
+) -> Result<Option<(u16, u16, u8)>, String> {
+	let otb_guard = otb_state.read().map_err(|e| format!("Lock error: {}", e))?;
+	let empty = OtbItems::default();
+	let otb = otb_guard.as_ref().unwrap_or(&empty);
+	let mut guard = map_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let m = guard.maps.get_mut(&map_id).ok_or("map not loaded")?;
+	for z in m.available_floors.clone() {
+		m.ensure_floor(z, otb)?;
+	}
+	Ok(house_focus_tile(m, house_id, preferred_z))
+}
+
 const PREVIEW_AREA_CAP: u32 = 262144;
 const PREVIEW_AUTOMAGIC_CAP: usize = 16384;
 

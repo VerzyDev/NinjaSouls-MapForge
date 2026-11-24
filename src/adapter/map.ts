@@ -315,6 +315,11 @@ export async function setHouse(
   return invoke<number[]>('set_house', { mapId, z, xs, ys, houseId, set });
 }
 
+export async function houseFocus(mapId: number, houseId: number, preferredZ: number): Promise<Position | null> {
+  const focus = await invoke<[number, number, number] | null>('house_focus', { mapId, houseId, preferredZ });
+  return focus && { x: focus[0], y: focus[1], z: focus[2] };
+}
+
 export async function houseSizes(mapId: number): Promise<Record<number, number>> {
   return invoke<Record<number, number>>('house_sizes', { mapId });
 }
