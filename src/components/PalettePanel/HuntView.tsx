@@ -33,6 +33,7 @@ import {
   customZoneColor,
   sortCustomZones,
   nextCustomZoneId,
+  removeCustomZone,
   customZoneMatcher,
   emptyMapCustomZones,
   customZoneTileCounts,
@@ -344,6 +345,15 @@ const HuntView = ({ creatureTilesets, zones, spawns, onEditZones, onGotoZone }: 
     startPaint(id);
   };
 
+  const deleteZone = () => {
+    if (zoneId == null || !zones) return;
+    if (painting) stopPaint();
+    requestHuntClear();
+    onEditZones(removeCustomZone(zones, zoneId));
+    if (activeCustomZoneId === zoneId) setActiveCustomZone(null);
+    setZoneId(null);
+  };
+
   const canPreview = !!cfg && (zoneId != null ? zoneTiles > 0 : !!huntArea);
   const rebuildRoute = () => {
     if (!cfg || !canPreview) return;
@@ -426,6 +436,13 @@ const HuntView = ({ creatureTilesets, zones, spawns, onEditZones, onGotoZone }: 
               <Plus className="h-3.5 w-3.5" />
             </Button>
           </Hint>
+          {zoneId != null && (
+            <Hint label={`Delete hunt zone ${zoneId} and its painted tiles. Monsters on the map stay.`}>
+              <Button size="sm" variant="outline" onClick={deleteZone} className="h-8 w-8 p-0 text-red-400 hover:text-red-300">
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </Hint>
+          )}
         </div>
 
         {zoneId != null ? (

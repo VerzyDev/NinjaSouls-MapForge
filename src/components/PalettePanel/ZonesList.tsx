@@ -220,7 +220,10 @@ const ZonesList = ({ zones, onEdit, onGoto }: ZonesListProps) => {
                     e.stopPropagation();
                     removeZone(z.id);
                   }}
-                  className="flex-shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-item-hover hover:text-destructive group-hover:opacity-100"
+                  className={cn(
+                    'flex-shrink-0 rounded p-0.5 text-muted-foreground hover:bg-item-hover hover:text-destructive group-hover:opacity-100',
+                    activeCustomZoneId !== z.id && 'opacity-0'
+                  )}
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
