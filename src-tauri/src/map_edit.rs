@@ -145,8 +145,8 @@ fn is_ground_item(place: &HashMap<u16, PlaceFlags>, mats: Option<&Materials>, cl
 
 fn order_class(place: &HashMap<u16, PlaceFlags>, mats: Option<&Materials>, client: u16, server: u16) -> i32 {
 	let is_ground = is_ground_item(place, mats, client, server);
-	let is_border = !is_ground && mats.is_some_and(|m| m.is_border_item(server));
 	let top_order = place.get(&client).map_or(0, |p| p.top_order);
+	let is_border = !is_ground && (top_order == 1 || mats.is_some_and(|m| m.is_border_item(server)));
 	crate::scripting::stack_class(is_ground, is_border, top_order)
 }
 

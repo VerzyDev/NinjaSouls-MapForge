@@ -1192,7 +1192,7 @@ pub fn load_scripted_assets(
 	let mut placement: HashMap<u16, PlaceFlags> = HashMap::with_capacity(things.len());
 	for t in &things {
 		if let Ok(cid) = u16::try_from(t.id) {
-			let top_order = if t.is_on_top { 3 } else if t.is_on_bottom { 1 } else { 0 };
+			let top_order = if t.is_ground_border { 1 } else if t.is_on_bottom { 2 } else if t.is_on_top { 3 } else { 0 };
 			let duplicable = db.caps(t.id).duplicable();
 			placement.insert(cid, PlaceFlags { ground: t.is_ground, top_order, blocking: t.is_unpassable, duplicable });
 		}
