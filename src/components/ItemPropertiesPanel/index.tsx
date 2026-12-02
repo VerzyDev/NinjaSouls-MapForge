@@ -6,14 +6,16 @@ import { Thing } from '~/domain/thing';
 import { cn } from '~/usecase/classNames';
 import { LoadedSprite } from '~/domain/sprite';
 import { loadSprites } from '~/adapter/sprites';
+import { ITEM_BRUSH_LABELS } from '~/domain/palette';
 import { Hint } from '~/components/commons/ui/tooltip';
 import { brushSpriteLayout } from '~/usecase/brushSprite';
 import { DragHandleProps } from '~/components/Dock/DockablePanel';
 import { useAssetsBundle } from '~/usecase/context/AssetsContext';
 import { fluidName, TIBIA_FLUIDS } from '~/lib/formats/tibia/fluids';
-import { StackPick, SelectedItem } from '~/components/MapCanvas/types';
+import { StackPick, SelectedItem, ItemBrushPicker } from '~/components/MapCanvas/types';
 import { Select, SelectItem, SelectValue, SelectTrigger, SelectContent } from '~/components/commons/ui/select';
 import { getTowns, setDoorId, getTileItems, setItemAttrs, TileItemEntry, TilePropertiesPayload } from '~/adapter/map';
+import { ContextMenu, ContextMenuItem, ContextMenuTrigger, ContextMenuContent } from '~/components/commons/ui/context-menu';
 
 import ItemSprite from './ItemSprite';
 import ContainerEditor from './ContainerEditor';
@@ -31,6 +33,7 @@ interface ItemPropertiesPanelProps {
   dragHandle?: DragHandleProps;
   items: Map<number, Thing> | null;
   itemNames: Map<number, string> | null;
+  brushPickerRef?: React.MutableRefObject<ItemBrushPicker | null>;
   handlers: ItemPropertiesHandlers;
 }
 
@@ -115,7 +118,15 @@ const PickRow = ({
   </div>
 );
 
-const ItemPropertiesPanel = ({ mapId, item, items, itemNames, dragHandle, handlers }: ItemPropertiesPanelProps) => {
+const ItemPropertiesPanel = ({
+  mapId,
+  item,
+  items,
+  itemNames,
+  dragHandle,
+  brushPickerRef,
+  handlers
+}: ItemPropertiesPanelProps) => {
   const { close: onClose, edited: onEdited, status: onStatus, pick: onPick } = handlers;
   const { assets } = useAssetsBundle();
   const [data, setData] = React.useState<TilePropertiesPayload | null>(null);
@@ -328,31 +339,54 @@ const ItemPropertiesPanel = ({ mapId, item, items, itemNames, dragHandle, handle
         <div onKeyDown={handleKeyDown} className="flex-1 overflow-y-auto text-xs">
           <div className="border-b border-border/50 px-2 pb-1 pt-1.5">
             <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Items</div>
-            {data.items.map((entry, i) => (
-              <button
-                key={i}
-                onClick={() => selectItem(i)}
-                className={cn(
-                  'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left',
-                  i === selectedIdx ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50'
-                )}
-              >
-                {items && (
-                  <ItemSprite
-                    items={items}
-                    version={spriteVer}
-                    clientId={entry.clientId}
-                    cache={spriteCache.current}
-                    subtype={
-                      entry.caps.fluid ? (i === selectedIdx ? parseInt(draft.subtype || '0', 10) || 0 : entry.subtype) : undefined
-                    }
-                  />
-                )}
-                <span className="min-w-0 truncate">
-                  {entry.serverId} - {nameOf(entry) || 'item'}
-                </span>
-              </button>
-            ))}
+            {data.items.map((entry, i) => {
+              const hover = { serverId: entry.serverId, clientId: entry.clientId, name: nameOf(entry), count: 1 };
+              const picker = brushPickerRef?.current;
+              const brushRefs = picker?.brushesOf(hover) ?? [];
+              return (
+                <ContextMenu key={i}>
+                  <ContextMenuTrigger asChild>
+                    <button
+                      onClick={() => selectItem(i)}
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left',
+                        i === selectedIdx ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50'
+                      )}
+                    >
+                      {items && (
+                        <ItemSprite
+                          items={items}
+                          version={spriteVer}
+                          clientId={entry.clientId}
+                          cache={spriteCache.current}
+                          subtype={
+                            entry.caps.fluid
+                              ? i === selectedIdx
+                                ? parseInt(draft.subtype || '0', 10) || 0
+                                : entry.subtype
+                              : undefined
+                          }
+                        />
+                      )}
+                      <span className="min-w-0 truncate">
+                        {entry.serverId} - {nameOf(entry) || 'item'}
+                      </span>
+                    </button>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent>
+                    <ContextMenuItem disabled={!picker} onSelect={() => picker?.selectRaw(hover)}>
+                      Select RAW
+                    </ContextMenuItem>
+                    {brushRefs.map((ref) => (
+                      <ContextMenuItem key={ref.kind} onSelect={() => picker?.selectTileBrush(ref)}>
+                        {ITEM_BRUSH_LABELS[ref.kind]}
+                        {ref.name && <span className="ml-1 text-xs text-muted-foreground">"{ref.name}"</span>}
+                      </ContextMenuItem>
+                    ))}
+                  </ContextMenuContent>
+                </ContextMenu>
+              );
+            })}
           </div>
 
           {sel && (

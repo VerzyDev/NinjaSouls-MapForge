@@ -73,7 +73,7 @@ import { useMapCreatures } from '~/usecase/hooks/Workspace/useMapCreatures';
 import { useMapWaypoints } from '~/usecase/hooks/Workspace/useMapWaypoints';
 import { useAppShortcuts } from '~/usecase/hooks/Workspace/useAppShortcuts';
 import { useMapCustomZones } from '~/usecase/hooks/Workspace/useMapCustomZones';
-import { StackPick, HoverInfo, SelectedItem } from '~/components/MapCanvas/types';
+import { StackPick, HoverInfo, SelectedItem, ItemBrushPicker } from '~/components/MapCanvas/types';
 import { AssetsProvider, useAssetsBundle } from '~/usecase/context/AssetsContext';
 import { useReplaceItemWindow } from '~/usecase/hooks/Workspace/useReplaceItemWindow';
 import ImportMapDialog, { HouseImportMode, ImportMapRequest } from '~/components/ImportMapDialog';
@@ -282,6 +282,7 @@ const App = () => {
   const mapHighlightRef = React.useRef<((x: number, y: number, z: number, clientId?: number) => void) | null>(null);
   const mapRefetchRef = React.useRef<((tagged: [number, number][]) => void) | null>(null);
   const stackPickRef = React.useRef<StackPick | null>(null);
+  const brushPickerRef = React.useRef<ItemBrushPicker | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importGhost, setImportGhost] = React.useState<{
     width: number;
@@ -1154,6 +1155,7 @@ const App = () => {
           mapId={active.map.id}
           itemNames={itemNames}
           items={assets.items ?? null}
+          brushPickerRef={brushPickerRef}
           handlers={{
             status: handleStatus,
             pick: (pick) => {
@@ -1406,6 +1408,7 @@ const App = () => {
             floorDownIds={serverItemInfo.floorDown}
             refetchRef={mapRefetchRef}
             stackPickRef={stackPickRef}
+            brushPickerRef={brushPickerRef}
             initialCenter={active.center}
             paused={!!saving || reloading}
             highlightRef={mapHighlightRef}

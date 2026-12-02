@@ -70,6 +70,12 @@ export interface TileBrushRef {
   open?: boolean;
 }
 
+export interface ItemBrushPicker {
+  brushesOf: (item: HoverItem) => TileBrushRef[];
+  selectRaw: (item: HoverItem) => void;
+  selectTileBrush: (ref: TileBrushRef) => void;
+}
+
 export interface ContextMenuState {
   clientX: number;
   clientY: number;
@@ -145,6 +151,7 @@ export interface MapCanvasProps {
   highlightRef?: React.MutableRefObject<((x: number, y: number, z: number, clientId?: number) => void) | null>;
   refetchRef?: React.MutableRefObject<((tagged: [number, number][]) => void) | null>;
   stackPickRef?: React.MutableRefObject<StackPick | null>;
+  brushPickerRef?: React.MutableRefObject<ItemBrushPicker | null>;
   importGhost?: { width: number; height: number; minZ: number; maxZ: number; preview: HTMLCanvasElement | null } | null;
   onImportDrop?: (pos: Position) => void;
   onImportCancel?: () => void;

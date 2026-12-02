@@ -188,6 +188,13 @@ const MapCanvas = (props: MapCanvasProps) => {
   const interaction = useMapInteraction({ canvasRef, camera, inputs, atlas, tiles, meshes, selection, scene });
 
   if (props.waypointEditRef) props.waypointEditRef.current = interaction.editWaypoints;
+  if (props.brushPickerRef) {
+    props.brushPickerRef.current = {
+      brushesOf: interaction.itemBrushes,
+      selectRaw: interaction.selectRaw,
+      selectTileBrush: interaction.selectTileBrush
+    };
+  }
 
   React.useEffect(() => {
     void setHistoryLimits(map.id, settings.undoSteps, settings.undoMemoryMb * 1024 * 1024);

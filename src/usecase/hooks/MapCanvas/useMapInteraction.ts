@@ -1586,6 +1586,15 @@ export function useMapInteraction(deps: InteractionDeps) {
     return out.sort((a, b) => TILE_BRUSH_ORDER.indexOf(a.kind) - TILE_BRUSH_ORDER.indexOf(b.kind));
   }
 
+  function itemBrushes(item: HoverItem): TileBrushRef[] {
+    const ref = brushForItem(item.serverId);
+    if (ref) return [{ item, kind: ref.kind, name: ref.name, open: ref.open }];
+    if (inputs.current.items.get(item.clientId)?.isGround) {
+      return [{ item, kind: 'ground', name: item.name || `Item ${item.serverId}` }];
+    }
+    return [];
+  }
+
   function cancelMove() {
     const active = scene.moveDrag.current?.active || scene.markerDrag.current?.active;
     if (!active) return;
@@ -3374,6 +3383,7 @@ export function useMapInteraction(deps: InteractionDeps) {
     editWaypoints,
     selectRaw,
     selectTileBrush,
+    itemBrushes,
     switchDoorAt,
     selectHouse,
     generate,
