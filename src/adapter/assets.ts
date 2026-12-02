@@ -158,12 +158,16 @@ const entryIds = (item: ServerItemEntry): number[] => {
 export async function loadServerItemInfo(mapPath: string): Promise<ServerItemInfo> {
   const info: ServerItemInfo = { floorChange: new Set(), floorDown: new Set(), rotateTo: new Map() };
   const dir = mapPath.replace(/[^\\/]+$/, '');
-  let content: string;
-  try {
-    content = await invoke<string>('read_file_text', { path: `${dir}../items/items.json` });
-  } catch {
-    return info;
+  let content: string | null = null;
+  for (const path of [`${dir}../items/items.json`, `${dir}items.json`]) {
+    try {
+      content = await invoke<string>('read_file_text', { path });
+      break;
+    } catch {
+      continue;
+    }
   }
+  if (content === null) return info;
   try {
     const file = JSON.parse(content) as { items?: ServerItemEntry[] };
     for (const item of file.items ?? []) {
