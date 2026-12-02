@@ -50,14 +50,20 @@ const EditorTab = ({ config, onChange }: EditorTabProps) => {
       </div>
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col">
-          <span className="text-xs font-medium">Full sprite in palette</span>
+          <span className="text-xs font-medium">Fill area size (tiles)</span>
           <span className="text-[10px] text-muted-foreground">
-            Show the whole sprite in palette thumbnails instead of cropping to a single tile
+            Fill only spreads inside a square of this size centered on the click
           </span>
         </div>
-        <Checkbox
-          checked={config.fullSpriteThumbnails}
-          onCheckedChange={(v) => onChange({ ...config, fullSpriteThumbnails: v === true })}
+        <input
+          min={1}
+          max={4096}
+          type="number"
+          value={config.fillAreaSize}
+          className="h-7 w-20 rounded border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring"
+          onChange={(e) =>
+            onChange({ ...config, fillAreaSize: Math.min(4096, Math.max(1, Math.round(Number(e.target.value)) || 1)) })
+          }
         />
       </div>
       <div className="flex items-center justify-between gap-4">

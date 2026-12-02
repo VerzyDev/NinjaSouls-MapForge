@@ -272,8 +272,15 @@ export async function paintTiles(mapId: number, z: number, xs: number[], ys: num
   return { touched, chunks: decodeChunks(view, 4 + count * 4) };
 }
 
-export async function floodRegion(mapId: number, z: number, x: number, y: number, contiguous: boolean): Promise<Position[]> {
-  const response = await invoke<Uint8Array | ArrayBuffer>('flood_region', { mapId, z, x, y, contiguous });
+export async function floodRegion(
+  mapId: number,
+  z: number,
+  x: number,
+  y: number,
+  contiguous: boolean,
+  area?: number
+): Promise<Position[]> {
+  const response = await invoke<Uint8Array | ArrayBuffer>('flood_region', { mapId, z, x, y, contiguous, area });
   const u8 = toUint8(response);
   const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const count = view.getUint32(0, true);

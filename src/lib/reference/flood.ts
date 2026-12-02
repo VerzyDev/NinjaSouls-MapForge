@@ -32,6 +32,7 @@ export interface FloodOptions {
   tolerance: number;
   contiguous: boolean;
   blocked?: Uint8Array | null;
+  bounds?: { minX: number; minY: number; maxX: number; maxY: number } | null;
 }
 
 const isBlocked = (blocked: Uint8Array | null | undefined, cell: number) =>
@@ -46,10 +47,14 @@ export function floodImage(grid: ReferenceGrid, seedX: number, seedY: number, op
   if (isBlocked(opts.blocked, start)) return [];
   const seed = start * 4;
   const found: { x: number; y: number }[] = [];
+  const minX = Math.max(0, opts.bounds?.minX ?? 0);
+  const minY = Math.max(0, opts.bounds?.minY ?? 0);
+  const maxX = Math.min(w - 1, opts.bounds?.maxX ?? w - 1);
+  const maxY = Math.min(h - 1, opts.bounds?.maxY ?? h - 1);
 
   if (!opts.contiguous) {
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
         const cell = y * w + x;
         if (!isBlocked(opts.blocked, cell) && matches(data, seed, cell * 4, limit)) found.push({ x, y });
       }
@@ -65,7 +70,12 @@ export function floodImage(grid: ReferenceGrid, seedX: number, seedY: number, op
     const cx = cell % w;
     const cy = (cell - cx) / w;
     found.push({ x: cx, y: cy });
-    const neighbours = [cy > 0 ? cell - w : -1, cx > 0 ? cell - 1 : -1, cx < w - 1 ? cell + 1 : -1, cy < h - 1 ? cell + w : -1];
+    const neighbours = [
+      cy > minY ? cell - w : -1,
+      cx > minX ? cell - 1 : -1,
+      cx < maxX ? cell + 1 : -1,
+      cy < maxY ? cell + w : -1
+    ];
     for (const next of neighbours) {
       if (next < 0 || seen[next]) continue;
       seen[next] = 1;

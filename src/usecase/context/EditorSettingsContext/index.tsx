@@ -49,7 +49,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
   const [undoSteps, setUndoSteps] = React.useState(defaultEditorConfig.undoSteps);
   const [undoMemoryMb, setUndoMemoryMb] = React.useState(defaultEditorConfig.undoMemoryMb);
   const [mergePaste, setMergePaste] = React.useState(defaultEditorConfig.mergePaste);
-  const [fullSpriteThumbnails, setFullSpriteThumbnails] = React.useState(defaultEditorConfig.fullSpriteThumbnails);
+  const [fillAreaSize, setFillAreaSize] = React.useState(defaultEditorConfig.fillAreaSize);
   const [copyPositionFormat, setCopyPositionFormat] = React.useState(defaultGeneralConfig.copyPositionFormat);
   const [infiniteMouse, setInfiniteMouse] = React.useState(defaultGeneralConfig.infiniteMouse);
   const [autoSave, setAutoSave] = React.useState(defaultGeneralConfig.autoSave);
@@ -75,7 +75,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       setUndoSteps(e.undoSteps);
       setUndoMemoryMb(e.undoMemoryMb);
       setMergePaste(e.mergePaste);
-      setFullSpriteThumbnails(e.fullSpriteThumbnails);
+      setFillAreaSize(e.fillAreaSize);
     });
   }, []);
 
@@ -154,7 +154,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       undoSteps,
       undoMemoryMb,
       mergePaste,
-      fullSpriteThumbnails,
+      fillAreaSize,
       copyPositionFormat,
       infiniteMouse,
       autoSave,
@@ -212,7 +212,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       undoSteps,
       undoMemoryMb,
       mergePaste,
-      fullSpriteThumbnails,
+      fillAreaSize,
       copyPositionFormat,
       infiniteMouse,
       autoSave,

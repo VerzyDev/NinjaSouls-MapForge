@@ -88,7 +88,7 @@ export interface EditorConfig {
   undoSteps: number;
   undoMemoryMb: number;
   mergePaste: boolean;
-  fullSpriteThumbnails: boolean;
+  fillAreaSize: number;
 }
 
 export const defaultEditorConfig: EditorConfig = {
@@ -99,7 +99,7 @@ export const defaultEditorConfig: EditorConfig = {
   undoSteps: 200,
   undoMemoryMb: 256,
   mergePaste: false,
-  fullSpriteThumbnails: false
+  fillAreaSize: 64
 };
 
 export async function loadEditorConfig(): Promise<EditorConfig> {

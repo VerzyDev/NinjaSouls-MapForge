@@ -33,7 +33,7 @@ export interface EditorSettingsValue {
   undoSteps: number;
   undoMemoryMb: number;
   mergePaste: boolean;
-  fullSpriteThumbnails: boolean;
+  fillAreaSize: number;
   copyPositionFormat: string;
   infiniteMouse: boolean;
   autoSave: AutoSaveMode;

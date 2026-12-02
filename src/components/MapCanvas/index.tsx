@@ -113,6 +113,7 @@ const MapCanvas = (props: MapCanvasProps) => {
     eraseMonsters: settings.eraseMonsters,
     eraseSpawns: settings.eraseSpawns,
     mergePaste: settings.mergePaste,
+    fillAreaSize: settings.fillAreaSize,
     copyPositionFormat: settings.copyPositionFormat,
     activeTool: tool.activeTool,
     eraserMode: tool.eraserMode,

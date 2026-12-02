@@ -944,13 +944,22 @@ fn flood_tiles(
 	x: u16,
 	y: u16,
 	contiguous: bool,
+	area: Option<u16>,
 ) -> Vec<(u16, u16)> {
-	let max_x = m.width.saturating_sub(1).max(m.max_x);
-	let max_y = m.height.saturating_sub(1).max(m.max_y);
+	let map_max_x = m.width.saturating_sub(1).max(m.max_x);
+	let map_max_y = m.height.saturating_sub(1).max(m.max_y);
 	let mut found: Vec<(u16, u16)> = Vec::new();
-	if x > max_x || y > max_y {
+	if x > map_max_x || y > map_max_y {
 		return found;
 	}
+	let (min_x, min_y, max_x, max_y) = match area {
+		Some(size) => {
+			let size = size.max(1);
+			let (lx, ly) = (x.saturating_sub(size / 2), y.saturating_sub(size / 2));
+			(lx, ly, lx.saturating_add(size - 1).min(map_max_x), ly.saturating_add(size - 1).min(map_max_y))
+		}
+		None => (0, 0, map_max_x, map_max_y),
+	};
 	let want = ground_key(m, mats, place, z, x, y);
 	if contiguous {
 		let mut seen: HashSet<u32> = HashSet::new();
@@ -964,7 +973,7 @@ fn flood_tiles(
 			for (dx, dy) in [(0i32, -1i32), (-1, 0), (1, 0), (0, 1)] {
 				let nx = cx as i32 + dx;
 				let ny = cy as i32 + dy;
-				if nx < 0 || ny < 0 || nx > max_x as i32 || ny > max_y as i32 {
+				if nx < min_x as i32 || ny < min_y as i32 || nx > max_x as i32 || ny > max_y as i32 {
 					continue;
 				}
 				let (nx, ny) = (nx as u16, ny as u16);
@@ -981,8 +990,8 @@ fn flood_tiles(
 	if want == u64::MAX {
 		return found;
 	}
-	'scan: for sy in 0..=max_y {
-		for sx in 0..=max_x {
+	'scan: for sy in min_y..=max_y {
+		for sx in min_x..=max_x {
 			if ground_key(m, mats, place, z, sx, sy) == want {
 				found.push((sx, sy));
 				if found.len() >= FLOOD_LIMIT {
@@ -1002,6 +1011,7 @@ pub fn flood_region(
 	x: u16,
 	y: u16,
 	contiguous: bool,
+	area: Option<u16>,
 	otb_state: tauri::State<OtbState>,
 	map_state: tauri::State<MapState>,
 	materials_state: tauri::State<MaterialsState>,
@@ -1018,7 +1028,7 @@ pub fn flood_region(
 	let m = guard.maps.get_mut(&map_id).ok_or("map not loaded")?;
 	m.ensure_floor(z, otb)?;
 
-	let found = flood_tiles(m, mats, &place, z, x, y, contiguous);
+	let found = flood_tiles(m, mats, &place, z, x, y, contiguous, area);
 
 	let mut out: Vec<u8> = Vec::new();
 	push_u32(&mut out, found.len() as u32);
@@ -3566,18 +3576,25 @@ mod tests {
 		run_paint(&mut m, None, &place, &otb, 7, &xs, &ys, 4526, grass, true, false, "", false, false, false);
 		run_paint(&mut m, None, &place, &otb, 7, &[14, 14, 14], &[10, 11, 12], 431, stone, true, false, "", false, false, false);
 
-		let filled = flood_tiles(&m, None, &place, 7, 10, 10, true);
+		let filled = flood_tiles(&m, None, &place, 7, 10, 10, true, None);
 		assert_eq!(filled.len(), 97, "grass patch minus the three stone tiles");
 		assert!(!filled.contains(&(14, 10)), "stops at the stone strip");
 
-		let strip = flood_tiles(&m, None, &place, 7, 14, 10, true);
+		let strip = flood_tiles(&m, None, &place, 7, 14, 10, true, None);
 		assert_eq!(strip.len(), 3, "stone strip floods on its own");
 
-		let outside = flood_tiles(&m, None, &place, 7, 0, 0, true);
+		let outside = flood_tiles(&m, None, &place, 7, 0, 0, true, None);
 		assert!(outside.len() > 100 && !outside.contains(&(10, 10)), "empty ground floods around the patch");
 
-		let all_stone = flood_tiles(&m, None, &place, 7, 14, 10, false);
+		let all_stone = flood_tiles(&m, None, &place, 7, 14, 10, false, None);
 		assert_eq!(all_stone.len(), 3, "floor wide scan finds every stone tile");
+
+		let boxed = flood_tiles(&m, None, &place, 7, 15, 15, true, Some(4));
+		assert_eq!(boxed.len(), 16, "area clips the flood to a 4x4 square");
+		assert!(boxed.iter().all(|&(x, y)| (13..=16).contains(&x) && (13..=16).contains(&y)));
+
+		let corner = flood_tiles(&m, None, &place, 7, 10, 10, true, Some(3));
+		assert_eq!(corner.len(), 4, "square still stops at a different ground");
 	}
 
 	#[test]

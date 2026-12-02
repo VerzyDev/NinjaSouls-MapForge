@@ -180,6 +180,7 @@ export interface MapCanvasContextInputs {
   eraseMonsters: boolean;
   eraseSpawns: boolean;
   mergePaste: boolean;
+  fillAreaSize: number;
   copyPositionFormat: string;
   activeTool: ToolId;
   eraserMode: EraserMode;

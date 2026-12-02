@@ -735,7 +735,7 @@ export function useMapInteraction(deps: InteractionDeps) {
 
   const refGrid = React.useRef<{ key: string; grid: ReferenceGrid } | null>(null);
 
-  async function referenceFlood(pos: Position, contiguous: boolean): Promise<Position[] | null> {
+  async function referenceFlood(pos: Position, contiguous: boolean, fill: boolean): Promise<Position[] | null> {
     const live = scene.refImage.current;
     const img = scene.refImageElRef.current;
     if (!live || !live.visible || !img) return null;
@@ -752,7 +752,14 @@ export function useMapInteraction(deps: InteractionDeps) {
     const blocked = inputs.current.groundBlocksFill
       ? await groundMask(inputs.current.map.id, pos.z, { x: originX, y: originY, w: grid.w, h: grid.h })
       : null;
-    const cells = floodImage(grid, pos.x - originX, pos.y - originY, { tolerance: live.tolerance, contiguous, blocked });
+    const seedX = pos.x - originX;
+    const seedY = pos.y - originY;
+    const size = inputs.current.fillAreaSize;
+    const half = Math.floor(size / 2);
+    const bounds = fill
+      ? { minX: seedX - half, minY: seedY - half, maxX: seedX - half + size - 1, maxY: seedY - half + size - 1 }
+      : null;
+    const cells = floodImage(grid, seedX, seedY, { tolerance: live.tolerance, contiguous, blocked, bounds });
     return cells.map((c) => ({ x: originX + c.x, y: originY + c.y, z: pos.z }));
   }
 
@@ -789,9 +796,13 @@ export function useMapInteraction(deps: InteractionDeps) {
       );
       return;
     }
-    const fromImage = opts.ignoreReference ? Promise.resolve(null) : referenceFlood(pos, opts.contiguous);
+    const fromImage = opts.ignoreReference ? Promise.resolve(null) : referenceFlood(pos, opts.contiguous, fill);
     fromImage
-      .then((cells) => cells ?? floodRegion(inputs.current.map.id, pos.z, pos.x, pos.y, opts.contiguous))
+      .then(
+        (cells) =>
+          cells ??
+          floodRegion(inputs.current.map.id, pos.z, pos.x, pos.y, opts.contiguous, fill ? inputs.current.fillAreaSize : undefined)
+      )
       .then((cells) => applyFlood(cells, fill, pos.z))
       .catch((err) => {
         emit('Fill failed');
