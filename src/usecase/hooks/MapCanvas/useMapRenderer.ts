@@ -10,6 +10,7 @@ import { itemAnimation, animationPhase } from '~/usecase/animation';
 import { MapMeta, Position, ChunkTiles, PreviewTile } from '~/domain/map';
 import { slotUV, GLRenderer, FLOATS_PER_INSTANCE } from '~/usecase/glRenderer';
 import { packChunkKey, previewPaint, fetchMapChunks, fetchChunkTooltips } from '~/adapter/map';
+import { chunkLights, groundTiles, LIGHT_AMBIENT, MAX_LIGHT_INTENSITY } from '~/usecase/lights';
 import { BrushShape, brushFootprint, footprintReach, footprintMaskSvg } from '~/lib/brushFootprint';
 import { isCountStack, isFluidThing, getSpriteIndex, stackSpriteIndex, fluidSpriteIndex } from '~/domain/tibia';
 import { TooltipBox, layoutTooltip, drawTooltipBox, buildTooltipFields, resolveTooltipTheme } from '~/usecase/tooltipOverlay';
@@ -155,6 +156,12 @@ export function useMapRenderer(deps: RendererDeps) {
   const doodadGhostKey = React.useRef<string | null>(null);
   const doodadGhostSeq = React.useRef(0);
   const prevHlKey = React.useRef<string | null>(null);
+  const lightDeps = React.useRef<{
+    renderer: GLRenderer | null;
+    items: Map<number, unknown> | null;
+    floorZ: number;
+    chunks: (ChunkTiles | null | undefined)[];
+  }>({ renderer: null, items: null, floorZ: -1, chunks: [] });
   const previewGhostCache = React.useRef<{
     source: PreviewTile[];
     mesh: Float32Array;
@@ -862,6 +869,79 @@ export function useMapRenderer(deps: RendererDeps) {
     });
   }
 
+  function updateLights(
+    renderer: GLRenderer,
+    camX: number,
+    camY: number,
+    zoom: number,
+    vw: number,
+    vh: number,
+    startZ: number,
+    endZ: number
+  ) {
+    const { minCx, minCy, maxCx, maxCy } = chunkExtent(inputs.current.map);
+    const items = inputs.current.items;
+    const reach = MAX_LIGHT_INTENSITY * TILE;
+    const fs = floorShift();
+    const chunks: (ChunkTiles | null | undefined)[] = [];
+    const floors: { z: number; shiftX: number; shiftY: number; cts: ChunkTiles[] }[] = [];
+    for (let z = startZ; z >= endZ; z--) {
+      const shiftX = (z - endZ) * TILE * fs.x;
+      const shiftY = (z - endZ) * TILE * fs.y;
+      const fCamX = camX - shiftX;
+      const fCamY = camY - shiftY;
+      const startCx = Math.max(minCx, Math.floor((fCamX - reach) / CHUNK_WORLD));
+      const endCx = Math.min(maxCx, Math.floor((fCamX + vw / zoom + reach) / CHUNK_WORLD));
+      const startCy = Math.max(minCy, Math.floor((fCamY - reach) / CHUNK_WORLD));
+      const endCy = Math.min(maxCy, Math.floor((fCamY + vh / zoom + reach) / CHUNK_WORLD));
+      const cts: ChunkTiles[] = [];
+      for (let cy = startCy; cy <= endCy; cy++) {
+        for (let cx = startCx; cx <= endCx; cx++) {
+          const ct = tiles.get(cx, cy, z, frameTick.current);
+          if (ct === undefined) tiles.request(cx, cy, z);
+          chunks.push(ct);
+          if (ct) cts.push(ct);
+        }
+      }
+      floors.push({ z, shiftX, shiftY, cts });
+    }
+
+    const prev = lightDeps.current;
+    const same =
+      prev.renderer === renderer &&
+      prev.items === items &&
+      prev.floorZ === endZ &&
+      prev.chunks.length === chunks.length &&
+      chunks.every((c, i) => c === prev.chunks[i]);
+    if (same) return;
+    lightDeps.current = { renderer, items, floorZ: endZ, chunks };
+
+    const covered = (x: number, y: number, z: number) => {
+      for (let uz = z - 1; uz >= endZ; uz--) {
+        const ux = x + Math.round((z - uz) * fs.x);
+        const uy = y + Math.round((z - uz) * fs.y);
+        const ct = tiles.data.current.get(`${uz},${Math.floor(ux / CHUNK)},${Math.floor(uy / CHUNK)}`);
+        if (ct === undefined) return true;
+        if (ct && groundTiles(ct, items).has(ux * 65536 + uy)) return true;
+      }
+      return false;
+    };
+
+    const out: number[] = [];
+    for (const { z, shiftX, shiftY, cts } of floors) {
+      for (const ct of cts) {
+        const lights = chunkLights(ct, items);
+        for (let j = 0; j < lights.length; j += 6) {
+          const lx = lights[j];
+          const ly = lights[j + 1];
+          if (z !== endZ && covered(Math.floor(lx / TILE), Math.floor(ly / TILE), z)) continue;
+          out.push(lx + shiftX, ly + shiftY, lights[j + 2], lights[j + 3], lights[j + 4], lights[j + 5]);
+        }
+      }
+    }
+    renderer.setLights(new Float32Array(out));
+  }
+
   function cachedPreviewGhost(previewTiles: PreviewTile[], missing: Set<number>): Float32Array {
     const cache = previewGhostCache.current;
     if (
@@ -1272,6 +1352,12 @@ export function useMapRenderer(deps: RendererDeps) {
         }
       }
     }
+    if (inputs.current.showLights) {
+      updateLights(renderer, camX, camY, zoom, vw, vh, startZ, endZ);
+      renderer.setFloorOffset(0, 0);
+      renderer.drawLights(camX, camY, scale, LIGHT_AMBIENT);
+    }
+
     const floorDownIds = inputs.current.floorDownIds;
     if (inputs.current.showTechnical && floorDownIds.size > 0) {
       const coords: number[] = [];

@@ -28,6 +28,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
   const [showBlocking, setShowBlocking] = useSetting('showBlocking', false);
   const [showAnimation, setShowAnimation] = useSetting('showAnimation', false);
   const [showTechnical, setShowTechnical] = useSetting('showTechnical', false);
+  const [showLights, setShowLights] = useSetting('showLights', false);
   const [showShade, setShowShade] = useSetting('showShade', true);
   const [showTooltips, setShowTooltips] = useSetting('showTooltips', true);
   const [tooltipTypes, setTooltipTypes] = useSetting<TooltipTypes>('tooltipTypes', DEFAULT_TOOLTIP_TYPES, {
@@ -98,6 +99,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
   const toggleBlocking = React.useCallback(() => setShowBlocking((v) => !v), [setShowBlocking]);
   const toggleAnimation = React.useCallback(() => setShowAnimation((v) => !v), [setShowAnimation]);
   const toggleTechnical = React.useCallback(() => setShowTechnical((v) => !v), [setShowTechnical]);
+  const toggleLights = React.useCallback(() => setShowLights((v) => !v), [setShowLights]);
   const toggleShade = React.useCallback(() => setShowShade((v) => !v), [setShowShade]);
   const toggleTooltips = React.useCallback(() => setShowTooltips((v) => !v), [setShowTooltips]);
   const toggleTooltipType = React.useCallback(
@@ -139,6 +141,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       showBlocking,
       showAnimation,
       showTechnical,
+      showLights,
       showShade,
       showTooltips,
       tooltipTypes,
@@ -174,6 +177,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       toggleBlocking,
       toggleAnimation,
       toggleTechnical,
+      toggleLights,
       toggleShade,
       toggleTooltips,
       toggleTooltipType,
@@ -197,6 +201,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       showBlocking,
       showAnimation,
       showTechnical,
+      showLights,
       showShade,
       showTooltips,
       tooltipTypes,
@@ -232,6 +237,7 @@ export const EditorSettingsProvider = ({ children }: EditorSettingsProviderProps
       toggleBlocking,
       toggleAnimation,
       toggleTechnical,
+      toggleLights,
       toggleShade,
       toggleTooltips,
       toggleTooltipType,

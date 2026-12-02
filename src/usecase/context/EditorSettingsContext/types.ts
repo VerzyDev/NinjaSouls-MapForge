@@ -18,6 +18,7 @@ export interface EditorSettingsValue {
   showBlocking: boolean;
   showAnimation: boolean;
   showTechnical: boolean;
+  showLights: boolean;
   showShade: boolean;
   showTooltips: boolean;
   tooltipTypes: TooltipTypes;
@@ -53,6 +54,7 @@ export interface EditorSettingsValue {
   toggleBlocking: () => void;
   toggleAnimation: () => void;
   toggleTechnical: () => void;
+  toggleLights: () => void;
   toggleShade: () => void;
   toggleTooltips: () => void;
   toggleTooltipType: (key: TooltipTypeKey) => void;

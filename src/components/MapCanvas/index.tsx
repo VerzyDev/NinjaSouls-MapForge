@@ -98,6 +98,7 @@ const MapCanvas = (props: MapCanvasProps) => {
     showBlocking: settings.showBlocking,
     showAnimation: settings.showAnimation,
     showTechnical: settings.showTechnical,
+    showLights: settings.showLights,
     showShade: settings.showShade,
     showTooltips: settings.showTooltips,
     tooltipTypes: settings.tooltipTypes,

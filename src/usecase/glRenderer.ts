@@ -184,6 +184,53 @@ void main() {
 	frag = uColor;
 }`;
 
+function buildLightVertSrc(tile: number): string {
+  return `#version 300 es
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec3 aLight;
+layout(location=2) in vec3 aColor;
+uniform vec2 uCam;
+uniform float uScale;
+uniform vec2 uViewport;
+out vec2 vLocal;
+out float vIntensity;
+out vec3 vColor;
+const float T = ${tile.toFixed(1)};
+void main() {
+	vec2 local = (aCorner * 2.0 - 1.0) * aLight.z;
+	vec2 world = aLight.xy + local * T;
+	vec2 clip = ((world - uCam) * uScale / uViewport) * 2.0 - 1.0;
+	gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+	vLocal = local;
+	vIntensity = aLight.z;
+	vColor = aColor;
+}`;
+}
+
+const LIGHT_FRAG_SRC = `#version 300 es
+precision mediump float;
+in vec2 vLocal;
+in float vIntensity;
+in vec3 vColor;
+out vec4 frag;
+void main() {
+	float k = clamp((vIntensity - length(vLocal)) * 0.2, 0.0, 1.0);
+	if (k < 0.01) discard;
+	frag = vec4(vColor * k, 1.0);
+}`;
+
+const LIGHT_COMPOSITE_FRAG_SRC = `#version 300 es
+precision mediump float;
+uniform sampler2D uLightMap;
+uniform vec2 uBufSize;
+out vec4 frag;
+void main() {
+	frag = vec4(texture(uLightMap, gl_FragCoord.xy / uBufSize).rgb, 1.0);
+}`;
+
+const LIGHT_DOWNSCALE = 4;
+const LIGHT_STRIDE = 6 * 4;
+
 export const FLOATS_PER_INSTANCE = 9;
 const INSTANCE_STRIDE = FLOATS_PER_INSTANCE * 4;
 
@@ -238,6 +285,19 @@ export class GLRenderer {
   private animTexRows = 0;
   private animDirtyLo = Infinity;
   private animDirtyHi = -1;
+  private lightProgram: WebGLProgram;
+  private lightVao: WebGLVertexArrayObject;
+  private lightBuffer: WebGLBuffer;
+  private lightCam: WebGLUniformLocation;
+  private lightScale: WebGLUniformLocation;
+  private lightViewport: WebGLUniformLocation;
+  private lightCount = 0;
+  private compositeProgram: WebGLProgram;
+  private compositeBufSize: WebGLUniformLocation;
+  private lightTex: WebGLTexture;
+  private lightFbo: WebGLFramebuffer;
+  private lightW = 0;
+  private lightH = 0;
   private bufW = 0;
   private bufH = 0;
   private meshes = new Map<string, ChunkMesh>();
@@ -338,6 +398,39 @@ export class GLRenderer {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 8, 0);
     gl.vertexAttribDivisor(1, 1);
     gl.bindVertexArray(null);
+
+    this.lightProgram = this.link(buildLightVertSrc(tileSize), LIGHT_FRAG_SRC);
+    this.lightCam = gl.getUniformLocation(this.lightProgram, 'uCam')!;
+    this.lightScale = gl.getUniformLocation(this.lightProgram, 'uScale')!;
+    this.lightViewport = gl.getUniformLocation(this.lightProgram, 'uViewport')!;
+    this.lightVao = gl.createVertexArray()!;
+    this.lightBuffer = gl.createBuffer()!;
+    gl.bindVertexArray(this.lightVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lightBuffer);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, LIGHT_STRIDE, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, LIGHT_STRIDE, 12);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+
+    this.compositeProgram = this.link(DIM_VERT_SRC, LIGHT_COMPOSITE_FRAG_SRC);
+    this.compositeBufSize = gl.getUniformLocation(this.compositeProgram, 'uBufSize')!;
+    gl.useProgram(this.compositeProgram);
+    gl.uniform1i(gl.getUniformLocation(this.compositeProgram, 'uLightMap'), 2);
+
+    this.lightTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.lightTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.lightFbo = gl.createFramebuffer()!;
 
     this.atlas = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
@@ -546,6 +639,67 @@ export class GLRenderer {
     gl.bindVertexArray(this.vao);
   }
 
+  setLights(data: Float32Array) {
+    const gl = this.gl;
+    this.lightCount = data.length / 6;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lightBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+  }
+
+  private ensureLightTarget(): boolean {
+    const gl = this.gl;
+    const w = Math.max(1, Math.ceil(this.bufW / LIGHT_DOWNSCALE));
+    const h = Math.max(1, Math.ceil(this.bufH / LIGHT_DOWNSCALE));
+    if (w === this.lightW && h === this.lightH) return true;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.lightTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lightFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.lightTex, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) return false;
+    this.lightW = w;
+    this.lightH = h;
+    return true;
+  }
+
+  drawLights(camX: number, camY: number, scale: number, ambient: number) {
+    const gl = this.gl;
+    if (!this.ensureLightTarget()) return;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lightFbo);
+    gl.viewport(0, 0, this.lightW, this.lightH);
+    gl.clearColor(ambient, ambient, ambient, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (this.lightCount > 0) {
+      gl.useProgram(this.lightProgram);
+      gl.bindVertexArray(this.lightVao);
+      gl.uniform2f(this.lightCam, camX, camY);
+      gl.uniform1f(this.lightScale, scale);
+      gl.uniform2f(this.lightViewport, this.bufW, this.bufH);
+      gl.blendEquation(gl.MAX);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.lightCount);
+      gl.blendEquation(gl.FUNC_ADD);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.bufW, this.bufH);
+
+    gl.useProgram(this.compositeProgram);
+    gl.bindVertexArray(this.dimVao);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.lightTex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform2f(this.compositeBufSize, this.bufW, this.bufH);
+    gl.blendFuncSeparate(gl.DST_COLOR, gl.ZERO, gl.ZERO, gl.ONE);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.vao);
+  }
+
   endFrame() {
     this.gl.bindVertexArray(null);
   }
@@ -559,6 +713,12 @@ export class GLRenderer {
     gl.deleteBuffer(this.quad);
     gl.deleteBuffer(this.hlBuffer);
     gl.deleteBuffer(this.selBuffer);
+    gl.deleteBuffer(this.lightBuffer);
+    gl.deleteTexture(this.lightTex);
+    gl.deleteFramebuffer(this.lightFbo);
+    gl.deleteVertexArray(this.lightVao);
+    gl.deleteProgram(this.lightProgram);
+    gl.deleteProgram(this.compositeProgram);
     gl.deleteVertexArray(this.vao);
     gl.deleteVertexArray(this.dimVao);
     gl.deleteVertexArray(this.hlVao);

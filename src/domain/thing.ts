@@ -29,6 +29,9 @@ export interface Thing {
   isUnpassable: boolean;
   blockPathfind?: boolean;
   floorChange?: boolean;
+  hasLight?: boolean;
+  lightLevel?: number;
+  lightColor?: number;
   miniMap: boolean;
   miniMapColor: number;
   category: ThingCategory;

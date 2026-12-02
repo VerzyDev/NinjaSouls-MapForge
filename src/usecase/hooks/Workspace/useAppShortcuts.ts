@@ -24,6 +24,7 @@ interface ShortcutActions {
   toggleTooltips: () => void;
   toggleBlocking: () => void;
   toggleAnimation: () => void;
+  toggleLights: () => void;
   toggleHouses: () => void;
   toggleWaypoints: () => void;
   toggleSpawns: () => void;
@@ -55,6 +56,7 @@ const APP_KEYBINDS = [
   'view.tooltips',
   'view.blocking',
   'view.animation',
+  'view.lights',
   'view.groundBlocksFill',
   'view.floodContiguous',
   'view.cycleReference',
@@ -118,6 +120,7 @@ export const useAppShortcuts = (actions: ShortcutActions) => {
         'view.tooltips': a.toggleTooltips,
         'view.blocking': a.toggleBlocking,
         'view.animation': a.toggleAnimation,
+        'view.lights': a.toggleLights,
         'view.groundBlocksFill': a.toggleGroundBlocksFill,
         'view.floodContiguous': a.toggleFloodContiguous,
         'view.cycleReference': a.cycleReference,

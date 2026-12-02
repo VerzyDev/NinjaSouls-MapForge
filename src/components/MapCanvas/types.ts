@@ -165,6 +165,7 @@ export interface MapCanvasContextInputs {
   showBlocking: boolean;
   showAnimation: boolean;
   showTechnical: boolean;
+  showLights: boolean;
   showShade: boolean;
   showTooltips: boolean;
   tooltipTypes: TooltipTypes;

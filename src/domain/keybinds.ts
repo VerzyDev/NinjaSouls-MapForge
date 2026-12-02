@@ -45,6 +45,7 @@ export const KEYBIND_ACTIONS = [
   { id: 'view.tooltips', group: 'View', label: 'Tooltips', defaults: ['Y'] },
   { id: 'view.blocking', group: 'View', label: 'Blocking tiles', defaults: ['O'] },
   { id: 'view.animation', group: 'View', label: 'Show animation', defaults: ['L'] },
+  { id: 'view.lights', group: 'View', label: 'Show lights', defaults: ['Shift+L'] },
   { id: 'view.groundBlocksFill', group: 'View', label: 'Ground blocks fill', defaults: ['B'] },
   { id: 'view.floodContiguous', group: 'View', label: 'Contiguous flood fill', defaults: ['C'] },
   { id: 'view.cycleReference', group: 'View', label: 'Cycle reference image', defaults: ['R'] },
