@@ -213,6 +213,7 @@ pub fn run() {
 			delete_item,
 			erase_area,
 			erase_duplicates,
+			erase_duplicates_tiles,
 			erase_brush,
 			cycle_doodad,
 			next_doodad_alternate,

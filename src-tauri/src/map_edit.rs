@@ -1657,11 +1657,12 @@ pub fn move_selection(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn delete_item(
 	map_id: u32,
 	z: u8,
-	x: u16,
-	y: u16,
+	xs: Vec<u16>,
+	ys: Vec<u16>,
 	automagic: bool,
 	ground_only: bool,
 	leave_unique: bool,
@@ -1677,30 +1678,36 @@ pub fn delete_item(
 	let mats = materials_guard.as_ref();
 	let place = placement_state.lock().map_err(|e| format!("Lock error: {}", e))?;
 
+	let positions: Vec<(u16, u16)> = xs.into_iter().zip(ys).collect();
 	let mut guard = map_state.lock().map_err(|e| format!("Lock error: {}", e))?;
 	let m = guard.maps.get_mut(&map_id).ok_or("map not loaded")?;
-	m.ensure_tiles(z, &[(x, y)], otb)?;
+	m.ensure_tiles(z, &positions, otb)?;
 	m.record_begin();
 
-	let unique: Vec<bool> = if leave_unique { complex_flags(m, z, x, y) } else { Vec::new() };
-	let stack = tile_stack_mut(m, z, x, y);
-	let before = stack.len();
 	let (g, b) = (crate::scripting::ground_class(), crate::scripting::border_class());
-	let mut idx = 0;
-	stack.retain(|&(c, s)| {
-		let cl = order_class(&place, mats, c, s);
-		let keep = if ground_only { cl != g } else { cl == g || cl == b };
-		let unique_here = unique.get(idx).copied().unwrap_or(false);
-		idx += 1;
-		keep || unique_here
-	});
-	let removed_any = stack.len() != before;
+	let mut touched: HashSet<u32> = HashSet::new();
+	let mut affected: HashSet<(u16, u16)> = HashSet::new();
+	for &(x, y) in &positions {
+		touched.insert(chunk_key_of(x, y));
+		let unique: Vec<bool> = if leave_unique { complex_flags(m, z, x, y) } else { Vec::new() };
+		let stack = tile_stack_mut(m, z, x, y);
+		let before = stack.len();
+		let mut idx = 0;
+		stack.retain(|&(c, s)| {
+			let cl = order_class(&place, mats, c, s);
+			let keep = if ground_only { cl != g } else { cl == g || cl == b };
+			let unique_here = unique.get(idx).copied().unwrap_or(false);
+			idx += 1;
+			keep || unique_here
+		});
+		if stack.len() != before {
+			affected.insert((x, y));
+		}
+	}
 
-	let mut touched: HashSet<u32> = [chunk_key_of(x, y)].into_iter().collect();
-	if automagic && removed_any {
+	if automagic && !affected.is_empty() {
 		if let Some(mats) = mats {
-			let tiles: HashSet<(u16, u16)> = [(x, y)].into_iter().collect();
-			touched.extend(auto_all(m, mats, &place, otb, z, &tiles));
+			touched.extend(auto_all(m, mats, &place, otb, z, &affected));
 		}
 	}
 	m.record_commit(ACTION_ERASE);
@@ -2560,6 +2567,36 @@ pub fn erase_duplicates(
 		}
 	}
 
+	m.record_begin();
+	let mut touched: HashSet<u32> = HashSet::new();
+	for (x, y) in positions {
+		if dedupe_tile(m, &place, z, x, y) {
+			touched.insert(chunk_key_of(x, y));
+		}
+	}
+	m.record_commit(ACTION_ERASE);
+	Ok(touched.into_iter().collect())
+}
+
+#[tauri::command]
+pub fn erase_duplicates_tiles(
+	map_id: u32,
+	z: u8,
+	xs: Vec<u16>,
+	ys: Vec<u16>,
+	otb_state: tauri::State<OtbState>,
+	map_state: tauri::State<MapState>,
+	placement_state: tauri::State<PlacementState>,
+) -> Result<Vec<u32>, String> {
+	let otb_guard = otb_state.read().map_err(|e| format!("Lock error: {}", e))?;
+	let empty = OtbItems::default();
+	let otb = otb_guard.as_ref().unwrap_or(&empty);
+	let place = placement_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+
+	let positions: Vec<(u16, u16)> = xs.into_iter().zip(ys).collect();
+	let mut guard = map_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let m = guard.maps.get_mut(&map_id).ok_or("map not loaded")?;
+	m.ensure_tiles(z, &positions, otb)?;
 	m.record_begin();
 	let mut touched: HashSet<u32> = HashSet::new();
 	for (x, y) in positions {

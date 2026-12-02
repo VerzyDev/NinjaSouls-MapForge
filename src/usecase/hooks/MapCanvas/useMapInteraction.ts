@@ -101,7 +101,7 @@ import {
   eraseBrush,
   cycleDoodad,
   switchDoor,
-  deleteItem,
+  deleteItems,
   groundMask,
   paintTiles,
   PaintResult,
@@ -118,6 +118,7 @@ import {
   fetchMapChunks,
   pasteSelection,
   eraseDuplicates,
+  eraseDuplicatesTiles,
   pushUndoSidecar,
   deleteSelection,
   attachUndoSidecar
@@ -1388,20 +1389,24 @@ export function useMapInteraction(deps: InteractionDeps) {
   }
 
   function eraseAt(pos: Position) {
+    const area = strokeFootprint(pos);
     strokeStep(
       pos,
       () =>
         inputs.current.eraserMode === 'duplicates'
-          ? eraseDuplicates(inputs.current.map.id, pos.z, pos.x, pos.y, pos.x, pos.y)
-          : deleteItem(inputs.current.map.id, pos, eraseOptions()),
-      { label: 'Failed to erase tile' }
+          ? eraseDuplicatesTiles(inputs.current.map.id, pos.z, area.xs, area.ys)
+          : deleteItems(inputs.current.map.id, pos.z, area.xs, area.ys, eraseOptions()),
+      { label: 'Failed to erase tile', area }
     );
   }
 
   function eraseBrushAt(pos: Position, serverId: number) {
-    strokeStep(pos, () => eraseBrush(inputs.current.map.id, pos.z, [pos.x], [pos.y], serverId, inputs.current.automagic), {
-      label: 'Failed to erase brush'
-    });
+    const area = strokeFootprint(pos);
+    strokeStep(
+      pos,
+      () => eraseBrush(inputs.current.map.id, pos.z, area.xs, area.ys, serverId, inputs.current.automagic),
+      { label: 'Failed to erase brush', area }
+    );
   }
 
   function eraseBrushBox(bs: BoxSelection) {

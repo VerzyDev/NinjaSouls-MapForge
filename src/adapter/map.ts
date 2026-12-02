@@ -324,12 +324,18 @@ export async function houseSizes(mapId: number): Promise<Record<number, number>>
   return invoke<Record<number, number>>('house_sizes', { mapId });
 }
 
-export async function deleteItem(mapId: number, pos: Position, opts: EraseOptions): Promise<number[]> {
+export async function deleteItems(
+  mapId: number,
+  z: number,
+  xs: number[],
+  ys: number[],
+  opts: EraseOptions
+): Promise<number[]> {
   return invoke<number[]>('delete_item', {
     mapId,
-    z: pos.z,
-    x: pos.x,
-    y: pos.y,
+    z,
+    xs,
+    ys,
     automagic: opts.automagic,
     groundOnly: opts.groundOnly,
     leaveUnique: opts.leaveUnique
@@ -411,6 +417,10 @@ export async function eraseDuplicates(
   y1: number
 ): Promise<number[]> {
   return invoke<number[]>('erase_duplicates', { mapId, z, x0, y0, x1, y1 });
+}
+
+export async function eraseDuplicatesTiles(mapId: number, z: number, xs: number[], ys: number[]): Promise<number[]> {
+  return invoke<number[]>('erase_duplicates_tiles', { mapId, z, xs, ys });
 }
 
 export interface DeleteResult {
