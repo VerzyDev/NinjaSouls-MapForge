@@ -362,6 +362,10 @@ export async function nextDoodadAlternate(serverId: number, brushName: string): 
   return invoke<[number, number]>('next_doodad_alternate', { serverId, brushName });
 }
 
+export async function nextDoodadVariant(serverId: number, brushName: string): Promise<[number | null, number]> {
+  return invoke<[number | null, number]>('next_doodad_variant', { serverId, brushName });
+}
+
 export async function switchDoor(mapId: number, z: number, x: number, y: number): Promise<number[]> {
   return invoke<number[]>('switch_door', { mapId, z, x, y });
 }

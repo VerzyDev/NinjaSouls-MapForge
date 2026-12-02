@@ -132,6 +132,43 @@ pub fn next_doodad_alternate(
 	Ok((next, count))
 }
 
+static DOODAD_PINNED: Mutex<BTreeMap<u32, usize>> = Mutex::new(BTreeMap::new());
+
+fn doodad_pinned(brush: u32) -> Option<usize> {
+	DOODAD_PINNED.lock().ok().and_then(|p| p.get(&brush).copied())
+}
+
+#[tauri::command]
+pub fn next_doodad_variant(
+	server_id: u16,
+	brush_name: String,
+	materials_state: tauri::State<MaterialsState>,
+) -> Result<(Option<usize>, usize), String> {
+	let materials_guard = materials_state.lock().map_err(|e| format!("Lock error: {}", e))?;
+	let Some(mats) = materials_guard.as_ref() else {
+		return Ok((None, 0));
+	};
+	let Some(brush) = mats.doodad_id_by_name(&brush_name).or_else(|| mats.doodad_brush_for(server_id)) else {
+		return Ok((None, 0));
+	};
+	let count = mats.doodad_variant_count(brush, doodad_alternate(brush));
+	let mut pinned = DOODAD_PINNED.lock().map_err(|e| format!("Lock error: {}", e))?;
+	if count < 2 {
+		pinned.remove(&brush);
+		return Ok((None, count));
+	}
+	let next = match pinned.get(&brush) {
+		None => Some(0),
+		Some(&i) if i + 1 < count => Some(i + 1),
+		Some(_) => None,
+	};
+	match next {
+		Some(i) => pinned.insert(brush, i),
+		None => pinned.remove(&brush),
+	};
+	Ok((next, count))
+}
+
 fn advance_roll_salt() {
 	ROLL_SALT.fetch_add(0x9E37_79B9, Ordering::Relaxed);
 }
@@ -675,7 +712,12 @@ fn run_paint(
 			}
 			let allow_duplicate = mats.doodad_on_duplicate(brush);
 			let mut cleaned: HashSet<(u16, u16, u8, u32)> = HashSet::new();
-			for (dx, dy, dz, item) in mats.doodad_placement(brush, mix32(tile_seed(x, y)), doodad_alternate(brush)) {
+			let alternate = doodad_alternate(brush);
+			let placement = match doodad_pinned(brush) {
+				Some(index) => mats.doodad_variant(brush, alternate, index),
+				None => mats.doodad_placement(brush, mix32(tile_seed(x, y)), alternate),
+			};
+			for (dx, dy, dz, item) in placement {
 				let (tx, ty, tz) = (x as i32 + dx, y as i32 + dy, z as i32 + dz);
 				if tx < 0 || ty < 0 || tx > u16::MAX as i32 || ty > u16::MAX as i32 || !(0..=15).contains(&tz) {
 					continue;

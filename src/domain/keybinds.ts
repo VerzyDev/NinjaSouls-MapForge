@@ -38,6 +38,7 @@ export const KEYBIND_ACTIONS = [
   { id: 'tool.wand', group: 'Tools', label: 'Magic wand', defaults: ['Ctrl+W'] },
   { id: 'tool.swapTiles', group: 'Tools', label: 'Swap primary and secondary tile', defaults: ['Shift+X'] },
   { id: 'tool.rotateBrush', group: 'Tools', label: 'Rotate brush item', defaults: ['X'] },
+  { id: 'tool.doodadVariant', group: 'Tools', label: 'Next doodad variant', defaults: ['Z'] },
   { id: 'view.minimap', group: 'View', label: 'Minimap', defaults: ['M'] },
   { id: 'view.shade', group: 'View', label: 'Shade lower floors', defaults: ['Q'] },
   { id: 'view.creatures', group: 'View', label: 'Creatures', defaults: ['F'] },

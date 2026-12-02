@@ -78,7 +78,7 @@ import { AssetsProvider, useAssetsBundle } from '~/usecase/context/AssetsContext
 import { useReplaceItemWindow } from '~/usecase/hooks/Workspace/useReplaceItemWindow';
 import ImportMapDialog, { HouseImportMode, ImportMapRequest } from '~/components/ImportMapDialog';
 import { useEditorSettings, EditorSettingsProvider } from '~/usecase/context/EditorSettingsContext';
-import { houseFocus, houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview, nextDoodadAlternate } from '~/adapter/map';
+import { houseFocus, houseSizes, importLoad, importCommit, importCancel, importPreview, ImportPreview, nextDoodadAlternate, nextDoodadVariant } from '~/adapter/map';
 import { getTowns, packChunkKey, stripActionIds, stripUniqueIds, getMapProperties, setMapProperties } from '~/adapter/map';
 import {
   Dialog,
@@ -627,8 +627,10 @@ const App = () => {
     const from = activeBrush?.serverId;
     if (activeBrush?.lookType != null || from == null) return;
     if (activeBrush.kind === 'doodad') {
-      const name = activeBrush.name;
+      const brush = activeBrush;
+      const name = brush.name;
       void nextDoodadAlternate(from, name).then(([index, count]) => {
+        if (count >= 2) selectBrush({ ...brush, alternate: index });
         handleStatus(count < 2 ? `${name} has no alternates` : `${name}: alternate ${index + 1}/${count}`);
       });
       return;
@@ -649,6 +651,19 @@ const App = () => {
         cols: thing?.width ?? 1,
         rows: thing?.height ?? 1
       });
+    });
+  };
+
+  const cycleDoodadVariant = () => {
+    const brush = activeBrush;
+    if (brush?.kind !== 'doodad' || brush.serverId == null) return;
+    void nextDoodadVariant(brush.serverId, brush.name).then(([index, count]) => {
+      if (count < 2) {
+        handleStatus(`${brush.name} has only one variant`);
+        return;
+      }
+      selectBrush({ ...brush, variant: index });
+      handleStatus(index == null ? `${brush.name}: random variant` : `${brush.name}: variant ${index + 1}/${count}`);
     });
   };
 
@@ -1045,7 +1060,8 @@ const App = () => {
     cycleReference,
     toggleGroundBlocksFill,
     toggleFloodContiguous,
-    rotateBrush
+    rotateBrush,
+    cycleDoodadVariant
   });
 
   savingRef.current = !!saving;

@@ -31,6 +31,7 @@ interface ShortcutActions {
   toggleGroundBlocksFill: () => void;
   toggleFloodContiguous: () => void;
   rotateBrush: () => void;
+  cycleDoodadVariant: () => void;
 }
 
 const APP_KEYBINDS = [
@@ -47,6 +48,7 @@ const APP_KEYBINDS = [
   'map.refreshAssets',
   'map.shortcuts',
   'tool.rotateBrush',
+  'tool.doodadVariant',
   'view.minimap',
   'view.shade',
   'view.creatures',
@@ -109,6 +111,7 @@ export const useAppShortcuts = (actions: ShortcutActions) => {
         'map.refreshAssets': a.refreshAssets,
         'map.shortcuts': a.openShortcuts,
         'tool.rotateBrush': a.rotateBrush,
+        'tool.doodadVariant': a.cycleDoodadVariant,
         'view.minimap': a.toggleMinimap,
         'view.shade': a.toggleShade,
         'view.creatures': a.toggleCreatures,

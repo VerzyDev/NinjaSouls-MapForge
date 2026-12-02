@@ -75,6 +75,8 @@ export interface ActiveBrush {
   cols?: number;
   rows?: number;
   lookType?: number;
+  alternate?: number;
+  variant?: number | null;
   isNpc?: boolean;
   head?: number;
   body?: number;

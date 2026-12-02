@@ -78,37 +78,56 @@ impl Materials {
 		out
 	}
 
-	pub fn doodad_placement(&self, own: u32, seed: u32, alternate: usize) -> Vec<(i32, i32, i32, u16)> {
-		let Some(d) = self.doodad(own) else {
+	fn doodad_alt(&self, own: u32, alternate: usize) -> Option<&DoodadAlternate> {
+		let d = self.doodad(own)?;
+		if d.alternates.is_empty() {
+			return None;
+		}
+		Some(&d.alternates[alternate % d.alternates.len()])
+	}
+
+	pub fn doodad_variant_count(&self, own: u32, alternate: usize) -> usize {
+		self.doodad_alt(own, alternate).map_or(0, |a| a.singles.len() + a.composites.len())
+	}
+
+	pub fn doodad_variant(&self, own: u32, alternate: usize, index: usize) -> Vec<(i32, i32, i32, u16)> {
+		let Some(alt) = self.doodad_alt(own, alternate) else {
 			return Vec::new();
 		};
-		if d.alternates.is_empty() {
+		let count = alt.singles.len() + alt.composites.len();
+		if count == 0 {
 			return Vec::new();
 		}
-		let alt = &d.alternates[alternate % d.alternates.len()];
-		let singles_total: i32 = alt.singles.iter().map(|(_, c)| (*c).max(0)).sum();
-		let composites_total: i32 = alt.composites.iter().map(|c| c.chance.max(0)).sum();
-		let total = singles_total + composites_total;
+		let index = index % count;
+		if let Some(&(id, _)) = alt.singles.get(index) {
+			return vec![(0, 0, 0, id)];
+		}
+		alt.composites[index - alt.singles.len()]
+			.tiles
+			.iter()
+			.flat_map(|(dx, dy, dz, items)| items.iter().map(move |&id| (*dx, *dy, *dz, id)))
+			.collect()
+	}
+
+	pub fn doodad_placement(&self, own: u32, seed: u32, alternate: usize) -> Vec<(i32, i32, i32, u16)> {
+		let Some(alt) = self.doodad_alt(own, alternate) else {
+			return Vec::new();
+		};
+		let chances: Vec<i32> = alt
+			.singles
+			.iter()
+			.map(|(_, c)| *c)
+			.chain(alt.composites.iter().map(|c| c.chance))
+			.map(|c| c.max(0))
+			.collect();
+		let total: i32 = chances.iter().sum();
 		if total <= 0 {
 			return alt.singles.first().map(|&(id, _)| vec![(0, 0, 0, id)]).unwrap_or_default();
 		}
-
 		let mut roll = (seed % total as u32) as i32;
-		for &(id, chance) in &alt.singles {
-			let chance = chance.max(0);
+		for (index, chance) in chances.into_iter().enumerate() {
 			if roll < chance {
-				return vec![(0, 0, 0, id)];
-			}
-			roll -= chance;
-		}
-		for comp in &alt.composites {
-			let chance = comp.chance.max(0);
-			if roll < chance {
-				return comp
-					.tiles
-					.iter()
-					.flat_map(|(dx, dy, dz, items)| items.iter().map(move |&id| (*dx, *dy, *dz, id)))
-					.collect();
+				return self.doodad_variant(own, alternate, index);
 			}
 			roll -= chance;
 		}

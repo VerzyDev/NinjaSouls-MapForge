@@ -185,7 +185,7 @@ export function useMapRenderer(deps: RendererDeps) {
       doodadGhostKey.current = null;
       return;
     }
-    const key = `${floorZ},${brush.key},${hover.x},${hover.y},${brushSize},${inputs.current.brushShape}`;
+    const key = `${floorZ},${brush.key},${brush.alternate ?? 0},${brush.variant ?? -1},${hover.x},${hover.y},${brushSize},${inputs.current.brushShape}`;
     if (key === doodadGhostKey.current) return;
     doodadGhostKey.current = key;
     const seq = ++doodadGhostSeq.current;
