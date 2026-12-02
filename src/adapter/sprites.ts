@@ -42,18 +42,24 @@ export function invalidateSpriteCaches(): void {
   generation++;
 }
 
+export function syncSpriteCache(cache: Map<number, LoadedSprite>): void {
+  if (stamps.get(cache) === generation) return;
+  cache.clear();
+  stamps.set(cache, generation);
+}
+
 export async function loadSprites(
   sprPath: string,
   ids: number[],
   transparent: boolean,
   cache: Map<number, LoadedSprite>,
   spriteSize = SPRITE_SIZE
-): Promise<void> {
+): Promise<boolean> {
   const stale = stamps.get(cache) !== generation;
   stamps.set(cache, generation);
   const wanted = [...new Set(ids.filter((id) => id > 0))];
   const missing = stale ? wanted : wanted.filter((id) => !cache.has(id));
-  if (missing.length === 0) return;
+  if (missing.length === 0) return false;
 
   const compressed = await invoke<Uint8Array | ArrayBuffer>('read_sprites_rgba_lz4', {
     path: sprPath,
@@ -65,4 +71,5 @@ export async function loadSprites(
   for (const sprite of parseRgbaSprites(decompressed, spriteSize)) {
     cache.set(sprite.id, sprite);
   }
+  return true;
 }

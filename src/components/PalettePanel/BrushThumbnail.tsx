@@ -4,7 +4,6 @@ import { LoadedSprite } from '~/domain/sprite';
 import { TILE } from '~/components/MapCanvas/constants';
 import { rasterizeLayout } from '~/usecase/spriteRaster';
 import { BrushSpriteLayout } from '~/usecase/brushSprite';
-import { useEditorSettings } from '~/usecase/context/EditorSettingsContext';
 
 interface BrushThumbnailProps {
   size: number;
@@ -15,12 +14,19 @@ interface BrushThumbnailProps {
 
 const BrushThumbnail = ({ layout, cache, version, size }: BrushThumbnailProps) => {
   const ref = React.useRef<HTMLCanvasElement>(null);
-  const { fullSpriteThumbnails } = useEditorSettings();
+  const drawn = React.useRef<unknown[] | null>(null);
 
   React.useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+
+    const inputs = [layout, cache, size];
+    if (drawn.current && inputs.every((v, i) => v === drawn.current?.[i])) return;
+    const complete =
+      !!layout &&
+      layout.cells.every((c) => cache.has(c.spriteId) && (c.maskSpriteId == null || cache.has(c.maskSpriteId)));
+    drawn.current = complete ? inputs : null;
 
     const dpr = window.devicePixelRatio || 1;
     const cssW = canvas.clientWidth || size;
@@ -35,28 +41,14 @@ const BrushThumbnail = ({ layout, cache, version, size }: BrushThumbnailProps) =
 
     const off = rasterizeLayout(layout, cache, TILE);
     if (!off) return;
-    const offW = off.width;
-    const offH = off.height;
-
-    let sx = 0;
-    let sy = 0;
-    let sw = offW;
-    let sh = offH;
-    if (!fullSpriteThumbnails && layout.exactSize > 0 && layout.exactSize < Math.max(offW, offH)) {
-      sw = Math.min(layout.exactSize, offW);
-      sh = Math.min(layout.exactSize, offH);
-      sx = offW - sw;
-      sy = offH - sh;
-    }
-
-    const k = Math.max(4, Math.ceil(backingW / sw));
+    const k = Math.max(4, Math.ceil(Math.max(backingW, backingH) / Math.max(off.width, off.height)));
     const pre = document.createElement('canvas');
-    pre.width = sw * k;
-    pre.height = sh * k;
+    pre.width = off.width * k;
+    pre.height = off.height * k;
     const pctx = pre.getContext('2d');
     if (!pctx) return;
     pctx.imageSmoothingEnabled = false;
-    pctx.drawImage(off, sx, sy, sw, sh, 0, 0, pre.width, pre.height);
+    pctx.drawImage(off, 0, 0, pre.width, pre.height);
 
     const fit = Math.min(backingW / pre.width, backingH / pre.height);
     const dw = pre.width * fit;
@@ -64,7 +56,7 @@ const BrushThumbnail = ({ layout, cache, version, size }: BrushThumbnailProps) =
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(pre, (backingW - dw) / 2, (backingH - dh) / 2, dw, dh);
-  }, [layout, cache, version, size, fullSpriteThumbnails]);
+  }, [layout, cache, version, size]);
 
   return <canvas ref={ref} className="h-full w-full" />;
 };

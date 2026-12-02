@@ -216,7 +216,7 @@ pub fn read_sprites_batch_rgba(
 }
 
 #[tauri::command]
-pub fn read_sprites_rgba_lz4(path: String, ids: Vec<u32>, transparent: bool, fm: tauri::State<FormatManagerState>) -> Result<Response, String> {
+pub async fn read_sprites_rgba_lz4(path: String, ids: Vec<u32>, transparent: bool, fm: tauri::State<'_, FormatManagerState>) -> Result<Response, String> {
 	let mut mgr = fm.lock().map_err(|e| format!("Lock error: {}", e))?;
 	let bytes = mgr.sprite().read_sprites_rgba_lz4(&path, &ids, transparent)?;
 	Ok(Response::new(bytes))

@@ -5,7 +5,7 @@ import { Town } from '~/domain/map';
 import { cn } from '~/usecase/classNames';
 import { MapSpawns } from '~/domain/creature';
 import { LoadedSprite } from '~/domain/sprite';
-import { loadSprites } from '~/adapter/sprites';
+import { loadSprites, syncSpriteCache } from '~/adapter/sprites';
 import { House, MapHouses } from '~/domain/house';
 import { MapCustomZones } from '~/domain/customZone';
 import { Hint } from '~/components/commons/ui/tooltip';
@@ -34,6 +34,7 @@ const CELL_SIZE = TILE;
 const GRID_MIN_CELL = 36;
 const GRID_GAP = 4;
 const GRID_PAD = 8;
+const PREFETCH_ROWS = 6;
 
 interface PalettePanelProps {
   panelId: string;
@@ -74,6 +75,7 @@ interface Tile {
 
 const SHARED_SPRITE_CACHE = new Map<number, LoadedSprite>();
 const SHARED_SERVER_TO_CLIENT = new Map<number, number>();
+const SHARED_INFLIGHT_SPRITES = new Set<number>();
 
 const PalettePanel = ({
   panelId,
@@ -116,6 +118,7 @@ const PalettePanel = ({
 
   const spriteCache = React.useRef(SHARED_SPRITE_CACHE);
   const serverToClient = React.useRef(SHARED_SERVER_TO_CLIENT);
+  const inflightSprites = React.useRef(SHARED_INFLIGHT_SPRITES);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const pending = React.useRef<PendingReveal | null>(null);
 
@@ -268,29 +271,48 @@ const PalettePanel = ({
         return { brush, layout: thing ? brushSpriteLayout(thing, brush.kind === 'creature', colors) : null };
       });
       setTiles(resolved);
-
-      const spriteIds: number[] = [];
-      for (const tile of resolved) {
-        if (!tile.layout) continue;
-        for (const cell of tile.layout.cells) {
-          spriteIds.push(cell.spriteId);
-          if (cell.maskSpriteId != null) spriteIds.push(cell.maskSpriteId);
-        }
-      }
-      await loadSprites(sprPath, spriteIds, transparency, spriteCache.current).catch((e) =>
-        console.error('palette sprite load failed', e)
-      );
-      if (!cancelled) setRenderVersion((v) => v + 1);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [sourceBrushes, items, outfits, sprPath, transparency]);
+  }, [sourceBrushes, items, outfits]);
+
+  const prefetch = grid.cols * PREFETCH_ROWS;
+  const loadStart = Math.max(0, grid.start - prefetch);
+  const loadEnd = Math.min(tiles.length, grid.end + prefetch);
+
+  React.useEffect(() => {
+    if (!sprPath) return;
+    const cache = spriteCache.current;
+    syncSpriteCache(cache);
+    const inflight = inflightSprites.current;
+    const spriteIds = new Set<number>();
+    const want = (id: number) => {
+      if (id > 0 && !cache.has(id) && !inflight.has(id)) spriteIds.add(id);
+    };
+    for (let i = loadStart; i < loadEnd; i++) {
+      const layout = tiles[i]?.layout;
+      if (!layout) continue;
+      for (const cell of layout.cells) {
+        want(cell.spriteId);
+        if (cell.maskSpriteId != null) want(cell.maskSpriteId);
+      }
+    }
+    if (spriteIds.size === 0) return;
+    const ids = [...spriteIds];
+    ids.forEach((id) => inflight.add(id));
+    loadSprites(sprPath, ids, transparency, cache)
+      .then((loaded) => {
+        if (loaded) setRenderVersion((v) => v + 1);
+      })
+      .catch((e) => console.error('palette sprite load failed', e))
+      .finally(() => ids.forEach((id) => inflight.delete(id)));
+  }, [tiles, loadStart, loadEnd, sprPath, transparency]);
 
   function handleSelect(tile: Tile) {
-    const brush = tile.brush;
-    if (brush.key === selectedKey) {
+    scrollRef.current?.focus({ preventScroll: true });
+    if (tile.brush.key === selectedKey) {
       setSelectedKey(null);
       selectBrush(null);
       return;
