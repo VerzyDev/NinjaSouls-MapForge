@@ -316,7 +316,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="5"  edge="e"/>
+					<match_border id="5" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="e" with="6652"/>
@@ -326,7 +326,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="5"  edge="e"/>
+					<match_border id="5" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="e" with="6656"/>
@@ -336,7 +336,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="5"  edge="w"/>
+					<match_border id="5" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="w" with="6654"/>
@@ -346,7 +346,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="5"  edge="w"/>
+					<match_border id="5" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="w" with="6658"/>
@@ -356,7 +356,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="5"  edge="s"/>
+					<match_border id="5" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="s" with="6653"/>
@@ -366,7 +366,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="5"  edge="s"/>
+					<match_border id="5" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="s" with="6657"/>
@@ -376,7 +376,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="5"  edge="n"/>
+					<match_border id="5" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="n" with="6651"/>
@@ -386,7 +386,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="5"  edge="n"/>
+					<match_border id="5" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="n" with="6655"/>
@@ -397,7 +397,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6672"/>
@@ -407,7 +407,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6668"/>
@@ -417,7 +417,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6674"/>
@@ -427,7 +427,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6670"/>
@@ -437,7 +437,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6673"/>
@@ -447,7 +447,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6669"/>
@@ -457,7 +457,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6671"/>
@@ -467,7 +467,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6667"/>
@@ -481,7 +481,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dsw"/>
-					<match_border id="50"  edge="cnw"/>
+					<match_border id="50" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dsw" with="6693"/>
@@ -491,7 +491,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dnw"/>
-					<match_border id="50"  edge="csw"/>
+					<match_border id="50" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dnw" with="6691"/>
@@ -534,7 +534,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dse"/>
-					<match_border id="50"  edge="cne"/>
+					<match_border id="50" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dse" with="6689"/>
@@ -544,7 +544,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dne"/>
-					<match_border id="50"  edge="cse"/>
+					<match_border id="50" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dne" with="6687"/>
@@ -587,7 +587,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dnw"/>
-					<match_border id="50"  edge="cne"/>
+					<match_border id="50" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dnw" with="6694"/>
@@ -597,7 +597,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dne"/>
-					<match_border id="50"  edge="cnw"/>
+					<match_border id="50" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dne" with="6692"/>
@@ -640,7 +640,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dsw"/>
-					<match_border id="50"  edge="cse"/>
+					<match_border id="50" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dsw" with="6690"/>
@@ -650,7 +650,7 @@
 			<specific>
 				<conditions>
 					<match_border id="33" edge="dse"/>
-					<match_border id="50"  edge="csw"/>
+					<match_border id="50" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="33" edge="dse" with="6688"/>
@@ -779,10 +779,10 @@
 
 		<border align="outer" id="17"/>
 		<border align="inner" to="sea" ground_equivalent="231">
-			<borderitem edge="n"   item="4632"/>
-			<borderitem edge="e"   item="4635"/>
-			<borderitem edge="s"   item="4634"/>
-			<borderitem edge="w"   item="4633"/>
+			<borderitem edge="n" item="4632"/>
+			<borderitem edge="e" item="4635"/>
+			<borderitem edge="s" item="4634"/>
+			<borderitem edge="w" item="4633"/>
 			<borderitem edge="cnw" item="4643"/>
 			<borderitem edge="cne" item="4642"/>
 			<borderitem edge="csw" item="4641"/>
@@ -796,7 +796,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4634"/>
-					<match_border id="2"  edge="e"/>
+					<match_border id="2" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="4634" with="4661"/>
@@ -806,7 +806,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4632"/>
-					<match_border id="2"  edge="e"/>
+					<match_border id="2" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="4632" with="4660"/>
@@ -816,7 +816,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4633"/>
-					<match_border id="2"  edge="s"/>
+					<match_border id="2" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_item id="4633" with="4662"/>
@@ -826,7 +826,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4635"/>
-					<match_border id="2"  edge="s"/>
+					<match_border id="2" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_item id="4635" with="4663"/>
@@ -836,7 +836,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4634"/>
-					<match_border id="2"  edge="e"/>
+					<match_border id="2" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="4634" with="4661"/>
@@ -846,7 +846,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4632"/>
-					<match_border id="2"  edge="w"/>
+					<match_border id="2" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_item id="4632" with="4656"/>
@@ -856,7 +856,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4634"/>
-					<match_border id="2"  edge="w"/>
+					<match_border id="2" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_item id="4634" with="4657"/>
@@ -866,7 +866,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4635"/>
-					<match_border id="2"  edge="n"/>
+					<match_border id="2" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_item id="4635" with="4659"/>
@@ -876,7 +876,7 @@
 			<specific>
 				<conditions>
 					<match_item id="4633"/>
-					<match_border id="2"  edge="n"/>
+					<match_border id="2" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_item id="4633" with="4658"/>
@@ -903,10 +903,10 @@
 
 		<border align="outer" id="291"/>
 		<border align="inner" to="sea3" ground_equivalent="41020">
-			<borderitem edge="n"   item="41074"/>
-			<borderitem edge="e"   item="41077"/>
-			<borderitem edge="s"   item="41076"/>
-			<borderitem edge="w"   item="41075"/>
+			<borderitem edge="n" item="41074"/>
+			<borderitem edge="e" item="41077"/>
+			<borderitem edge="s" item="41076"/>
+			<borderitem edge="w" item="41075"/>
 			<borderitem edge="cnw" item="41085"/>
 			<borderitem edge="cne" item="41084"/>
 			<borderitem edge="csw" item="41083"/>
@@ -920,7 +920,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41076"/>
-					<match_border id="291"  edge="e"/>
+					<match_border id="291" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="41076" with="41091"/>
@@ -930,7 +930,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41074"/>
-					<match_border id="291"  edge="e"/>
+					<match_border id="291" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="41074" with="41090"/>
@@ -940,7 +940,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41075"/>
-					<match_border id="291"  edge="s"/>
+					<match_border id="291" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_item id="41075" with="41092"/>
@@ -950,7 +950,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41077"/>
-					<match_border id="291"  edge="s"/>
+					<match_border id="291" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_item id="41077" with="41093"/>
@@ -960,7 +960,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41076"/>
-					<match_border id="291"  edge="e"/>
+					<match_border id="291" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_item id="41076" with="41091"/>
@@ -970,7 +970,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41074"/>
-					<match_border id="291"  edge="w"/>
+					<match_border id="291" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_item id="41074" with="41086"/>
@@ -980,7 +980,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41076"/>
-					<match_border id="291"  edge="w"/>
+					<match_border id="291" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_item id="41076" with="41087"/>
@@ -990,7 +990,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41077"/>
-					<match_border id="291"  edge="n"/>
+					<match_border id="291" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_item id="41077" with="41089"/>
@@ -1000,7 +1000,7 @@
 			<specific>
 				<conditions>
 					<match_item id="41075"/>
-					<match_border id="291"  edge="n"/>
+					<match_border id="291" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_item id="41075" with="41088"/>
@@ -1125,7 +1125,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="22"  edge="cse"/>
+					<match_border id="22" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cse" with="5638"/>
@@ -1135,7 +1135,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="22"  edge="cne"/>
+					<match_border id="22" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cne" with="5684"/>
@@ -1145,7 +1145,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="22"  edge="csw"/>
+					<match_border id="22" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="csw" with="5638"/>
@@ -1155,7 +1155,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="22"  edge="cnw"/>
+					<match_border id="22" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cnw" with="5683"/>
@@ -1165,7 +1165,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="22"  edge="cse"/>
+					<match_border id="22" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cse" with="5637"/>
@@ -1175,7 +1175,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="22"  edge="csw"/>
+					<match_border id="22" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="csw" with="5686"/>
@@ -1185,7 +1185,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="22"  edge="cne"/>
+					<match_border id="22" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cne" with="5637"/>
@@ -1195,7 +1195,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="22"  edge="cnw"/>
+					<match_border id="22" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cnw" with="5685"/>
@@ -1207,7 +1207,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="22"  edge="cse"/>
+					<match_border id="22" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cse" with="5638"/>
@@ -1217,7 +1217,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="22"  edge="cne"/>
+					<match_border id="22" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cne" with="5684"/>
@@ -1227,7 +1227,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="22"  edge="csw"/>
+					<match_border id="22" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="csw" with="5638"/>
@@ -1237,7 +1237,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="22"  edge="cnw"/>
+					<match_border id="22" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cnw" with="5683"/>
@@ -1247,7 +1247,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="22"  edge="cse"/>
+					<match_border id="22" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cse" with="5637"/>
@@ -1257,7 +1257,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="22"  edge="csw"/>
+					<match_border id="22" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="csw" with="5686"/>
@@ -1267,7 +1267,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="22"  edge="cne"/>
+					<match_border id="22" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cne" with="5637"/>
@@ -1277,7 +1277,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="22"  edge="cnw"/>
+					<match_border id="22" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="22" edge="cnw" with="5685"/>
@@ -1445,7 +1445,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="s"/>
-					<match_border id="44"  edge="e"/>
+					<match_border id="44" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="s" with="6661"/>
@@ -1455,7 +1455,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="n"/>
-					<match_border id="44"  edge="e"/>
+					<match_border id="44" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="n" with="6659"/>
@@ -1465,7 +1465,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="s"/>
-					<match_border id="44"  edge="w"/>
+					<match_border id="44" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="s" with="6665"/>
@@ -1475,7 +1475,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="n"/>
-					<match_border id="44"  edge="w"/>
+					<match_border id="44" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="n" with="6663"/>
@@ -1485,7 +1485,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="e"/>
-					<match_border id="44"  edge="s"/>
+					<match_border id="44" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="e" with="6660"/>
@@ -1495,7 +1495,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="w"/>
-					<match_border id="44"  edge="s"/>
+					<match_border id="44" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="w" with="6662"/>
@@ -1505,7 +1505,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="e"/>
-					<match_border id="44"  edge="n"/>
+					<match_border id="44" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="e" with="6664"/>
@@ -1515,7 +1515,7 @@
 			<specific>
 				<conditions>
 					<match_border id="5" edge="w"/>
-					<match_border id="44"  edge="n"/>
+					<match_border id="44" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="5" edge="w" with="6666"/>
@@ -1527,7 +1527,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6672"/>
@@ -1537,7 +1537,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6668"/>
@@ -1547,7 +1547,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="s"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6674"/>
@@ -1557,7 +1557,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="n"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6670"/>
@@ -1567,7 +1567,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6673"/>
@@ -1577,7 +1577,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6669"/>
@@ -1587,7 +1587,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="e"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6671"/>
@@ -1597,7 +1597,7 @@
 			<specific>
 				<conditions>
 					<match_border id="6" edge="w"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6667"/>
@@ -1608,7 +1608,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="s"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6664"/>
@@ -1618,7 +1618,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="n"/>
-					<match_border id="47"  edge="e"/>
+					<match_border id="47" edge="e"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="e" with="6660"/>
@@ -1628,7 +1628,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="s"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6666"/>
@@ -1638,7 +1638,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="n"/>
-					<match_border id="47"  edge="w"/>
+					<match_border id="47" edge="w"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="w" with="6662"/>
@@ -1648,7 +1648,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="e"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6665"/>
@@ -1658,7 +1658,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="w"/>
-					<match_border id="47"  edge="s"/>
+					<match_border id="47" edge="s"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="s" with="6661"/>
@@ -1668,7 +1668,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="e"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6663"/>
@@ -1678,7 +1678,7 @@
 			<specific>
 				<conditions>
 					<match_group group="1" edge="w"/>
-					<match_border id="47"  edge="n"/>
+					<match_border id="47" edge="n"/>
 				</conditions>
 				<actions>
 					<replace_border id="47" edge="n" with="6659"/>
@@ -1889,7 +1889,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7105"/>
@@ -1899,7 +1899,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="6835"/>
@@ -1909,7 +1909,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="7104"/>
@@ -1919,7 +1919,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6834"/>
@@ -1929,7 +1929,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7103"/>
@@ -1939,7 +1939,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="6837"/>
@@ -1949,7 +1949,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="7102"/>
@@ -1959,7 +1959,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6836"/>
@@ -1970,7 +1970,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="s"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7105"/>
@@ -1980,7 +1980,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="n"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="6835"/>
@@ -1990,7 +1990,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="s"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="7104"/>
@@ -2000,7 +2000,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="n"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6834"/>
@@ -2010,7 +2010,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="e"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7103"/>
@@ -2020,7 +2020,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="w"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="6837"/>
@@ -2030,7 +2030,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="e"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="7102"/>
@@ -2040,7 +2040,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="w"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6836"/>
@@ -2052,7 +2052,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7105"/>
@@ -2062,7 +2062,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="6835"/>
@@ -2072,7 +2072,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="s"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="7104"/>
@@ -2082,7 +2082,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="n"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6834"/>
@@ -2092,7 +2092,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7103"/>
@@ -2102,7 +2102,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="6837"/>
@@ -2112,7 +2112,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="e"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="7102"/>
@@ -2122,7 +2122,7 @@
 			<specific>
 				<conditions>
 					<match_border id="21" edge="w"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6836"/>
@@ -2133,7 +2133,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="s"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7105"/>
@@ -2143,7 +2143,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="n"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="6835"/>
@@ -2153,7 +2153,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="s"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="7104"/>
@@ -2163,7 +2163,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="n"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6834"/>
@@ -2173,7 +2173,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="e"/>
-					<match_border id="122"  edge="cse"/>
+					<match_border id="122" edge="cse"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cse" with="7103"/>
@@ -2183,7 +2183,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="w"/>
-					<match_border id="122"  edge="csw"/>
+					<match_border id="122" edge="csw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="csw" with="6837"/>
@@ -2193,7 +2193,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="e"/>
-					<match_border id="122"  edge="cne"/>
+					<match_border id="122" edge="cne"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cne" with="7102"/>
@@ -2203,7 +2203,7 @@
 			<specific>
 				<conditions>
 					<match_border id="22" edge="w"/>
-					<match_border id="122"  edge="cnw"/>
+					<match_border id="122" edge="cnw"/>
 				</conditions>
 				<actions>
 					<replace_border id="122" edge="cnw" with="6836"/>
@@ -2336,10 +2336,10 @@
 		<item id="777" chance="1"/>
 
 		<border super="true" align="inner" ground_equivalent="777">
-			<borderitem edge="n"   item="778"/>
-			<borderitem edge="e"   item="781"/>
-			<borderitem edge="s"   item="779"/>
-			<borderitem edge="w"   item="780"/>
+			<borderitem edge="n" item="778"/>
+			<borderitem edge="e" item="781"/>
+			<borderitem edge="s" item="779"/>
+			<borderitem edge="w" item="780"/>
 			<borderitem edge="cnw" item="786"/>
 			<borderitem edge="cne" item="787"/>
 			<borderitem edge="csw" item="789"/>
@@ -2351,10 +2351,10 @@
 		</border>
 
 		<border super="true" align="inner" to="none" ground_equivalent="777">
-			<borderitem edge="n"   item="778"/>
-			<borderitem edge="e"   item="781"/>
-			<borderitem edge="s"   item="779"/>
-			<borderitem edge="w"   item="780"/>
+			<borderitem edge="n" item="778"/>
+			<borderitem edge="e" item="781"/>
+			<borderitem edge="s" item="779"/>
+			<borderitem edge="w" item="780"/>
 			<borderitem edge="cnw" item="786"/>
 			<borderitem edge="cne" item="787"/>
 			<borderitem edge="csw" item="789"/>
@@ -2683,7 +2683,7 @@
 	</brush>
 	
 	<brush name="unpaved road" type="ground" server_lookid="32158" z-order="2500">
-		<item id="32158" chance ="1"/>
+		<item id="32158" chance="1"/>
 
         <border align="inner" to="none" id="248"/>
 		<border align="outer" id="269"/>
@@ -3222,5 +3222,10 @@
 		<item id="42292" chance="1000"/>
 		<border align="outer" id="313"/>
 		<border align="outer" to="none" id="313"/>
+	</brush>
+	<brush name="sea2 verde agua" type="ground" server_lookid="396" z-order="10000">
+		<item id="396" chance="100"/>
+		<border align="outer" id="314"/>
+		<border align="inner" to="none" id="314"/>
 	</brush>
 </materials>

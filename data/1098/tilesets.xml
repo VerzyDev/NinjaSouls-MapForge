@@ -227,7 +227,7 @@
 			<brush name="herbs"/>
 			<item id="2801"/>
 			<item id="2759"/>
-			<item fromid="2737"	toid="2739"/>
+			<item fromid="2737" toid="2739"/>
 			<brush name="yellow flowers"/>
 			<brush name="royal flowers"/>
 			<brush name="sunflowers"/>
@@ -464,14 +464,14 @@
     </tileset>
 
     <tileset name="Customized Nature">
-        <terrain>
-            <brush name="modern grass"/>
+		<terrain>
+			<brush name="modern grass"/>
 			<brush name="green grass1"/>
 			<brush name="green grass2"/>
 			<brush name="green grass3"/>
 			<brush name="green grass4"/>
 			<brush name="green grass5"/>
-            <brush name="coarse sand"/>
+			<brush name="coarse sand"/>
 			<brush name="unpaved road"/>
 			<brush name="yellow grass1"/>
 			<brush name="yellow grass2"/>
@@ -517,11 +517,12 @@
 			<brush name="earth2"/>
 			<brush name="suna grass"/>
 			<brush name="suna tile"/>
-        			<brush name="sea1"/>
-					<brush name="seakonoha"/>
-					<brush name="mountainroad"/>
+			<brush name="sea1"/>
+			<brush name="seakonoha"/>
+			<brush name="mountainroad"/>
+			<brush name="sea2 verde agua"/>
 		</terrain>
-    </tileset>
+	</tileset>
 
 	<tileset name="Customized Walls">
         <terrain>
@@ -749,7 +750,7 @@
 			<item id="1773"/>
 			<item id="1774"/>
 			<item id="1775"/>
-			<item fromid="2100"	toid="2107"/>
+			<item fromid="2100" toid="2107"/>
 			<item id="1777"/>
 			<item id="2034"/>
 			<brush name="oven - on"/>
@@ -935,7 +936,7 @@
 			<brush name="pillory"/>
 
 			<!-- graves -->
-			<item fromid="1406"	toid="1409"/>
+			<item fromid="1406" toid="1409"/>
 
 			<!-- coffins -->
 			<brush name="stone coffin (no rose)"/>
@@ -1077,7 +1078,7 @@
 			<brush name="large post sign"/>
 			<brush name="large gem shop sign"/>
 			<brush name="large tavern sign"/>
-			<item fromid="1429"	toid="1441"/>
+			<item fromid="1429" toid="1441"/>
 		</doodad>
 	</tileset>
 
