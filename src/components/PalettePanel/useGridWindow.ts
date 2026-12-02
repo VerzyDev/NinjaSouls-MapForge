@@ -15,6 +15,7 @@ export interface GridWindow {
   end: number;
   totalH: number;
   scrollToIndex: (i: number) => void;
+  revealIndex: (i: number) => void;
 }
 
 export function useGridWindow(scrollRef: React.RefObject<HTMLElement>, total: number, opts: GridWindowOpts): GridWindow {
@@ -71,5 +72,18 @@ export function useGridWindow(scrollRef: React.RefObject<HTMLElement>, total: nu
     [scrollRef, measure]
   );
 
-  return { cols: w.cols, rowH: w.rowH, startRow: w.startRow, start, end, totalH: rows * w.rowH, scrollToIndex };
+  const revealIndex = React.useCallback(
+    (i: number) => {
+      const el = scrollRef.current;
+      if (!el || i < 0) return;
+      const { cols, rowH } = measure(el);
+      const top = pad + Math.floor(i / cols) * rowH;
+      const bottom = top + rowH - gap;
+      if (top < el.scrollTop + pad) el.scrollTop = top - pad;
+      else if (bottom > el.scrollTop + el.clientHeight - pad) el.scrollTop = bottom - el.clientHeight + pad;
+    },
+    [scrollRef, measure, pad, gap]
+  );
+
+  return { cols: w.cols, rowH: w.rowH, startRow: w.startRow, start, end, totalH: rows * w.rowH, scrollToIndex, revealIndex };
 }

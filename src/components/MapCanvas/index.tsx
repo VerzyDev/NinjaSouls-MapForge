@@ -57,6 +57,11 @@ const SPAWN_HANDLES = [
   { key: 'w', left: '0%', top: '50%', cursor: 'ew-resize' }
 ];
 
+const releasePaletteFocus = () => {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest('[data-palette-grid]')) active.blur();
+};
+
 const MapCanvas = (props: MapCanvasProps) => {
   const settings = useEditorSettings();
   const tool = useTool();
@@ -371,7 +376,11 @@ const MapCanvas = (props: MapCanvasProps) => {
                 : 'default';
 
   return (
-    <div style={{ background: MAP_BACKDROP }} className="relative isolate h-full w-full overflow-hidden">
+    <div
+      style={{ background: MAP_BACKDROP }}
+      onMouseDownCapture={releasePaletteFocus}
+      className="relative isolate h-full w-full overflow-hidden"
+    >
       <canvas
         ref={canvasRef}
         className="h-full w-full"

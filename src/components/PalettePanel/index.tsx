@@ -317,6 +317,26 @@ const PalettePanel = ({
       selectBrush(null);
       return;
     }
+    applyBrush(tile);
+  }
+
+  const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -grid.cols, ArrowDown: grid.cols };
+
+  function handleGridKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const step = ARROW_STEPS[e.key];
+    if (step === undefined || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (tiles.length === 0) return;
+    const idx = tiles.findIndex((t) => t.brush.key === selectedKey);
+    const next = idx < 0 ? 0 : Math.min(tiles.length - 1, Math.max(0, idx + step));
+    if (next === idx) return;
+    applyBrush(tiles[next]);
+    grid.revealIndex(next);
+  }
+
+  function applyBrush(tile: Tile) {
+    const brush = tile.brush;
     setSelectedKey(brush.key);
     if (brush.kind === 'creature') {
       selectBrush({
@@ -492,7 +512,13 @@ const PalettePanel = ({
           creatureTilesets={creatureTilesets}
         />
       ) : (
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div
+          tabIndex={-1}
+          ref={scrollRef}
+          data-palette-grid
+          onKeyDown={handleGridKeyDown}
+          className="min-h-0 flex-1 overflow-y-auto p-2 outline-none"
+        >
           {tiles.length === 0 ? (
             !palette || !assets ? (
               <div className="flex flex-col gap-2 px-3 py-6 text-center text-xs text-muted-foreground">
@@ -531,6 +557,7 @@ const PalettePanel = ({
                 {tiles.slice(grid.start, grid.end).map((tile) => (
                   <Hint key={tile.brush.key} label={tile.brush.name}>
                     <button
+                      tabIndex={-1}
                       data-brush-key={tile.brush.key}
                       onClick={() => handleSelect(tile)}
                       onMouseDown={(e) => {
