@@ -4,9 +4,12 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { stepZoom } from '~/usecase/zoom';
 import { MapMeta, Position } from '~/domain/map';
+import { matchKeybind } from '~/usecase/keybinds';
 import { Camera } from '~/components/MapCanvas/types';
 import { clampBrushSize } from '~/lib/brushFootprint';
 import { TILE } from '~/components/MapCanvas/constants';
+
+type PanId = 'nav.panUp' | 'nav.panDown' | 'nav.panLeft' | 'nav.panRight';
 
 const EDGE = 2;
 const LAND_TOL = 80;
@@ -131,18 +134,14 @@ export function useMapCamera(
   }, [canvasRef, scheduleSave]);
 
   React.useEffect(() => {
-    const dirs: Record<string, [number, number]> = {
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      w: [0, -1],
-      s: [0, 1],
-      a: [-1, 0],
-      d: [1, 0]
+    const dirs: Record<PanId, [number, number]> = {
+      'nav.panUp': [0, -1],
+      'nav.panDown': [0, 1],
+      'nav.panLeft': [-1, 0],
+      'nav.panRight': [1, 0]
     };
-    const normalize = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
-    const held = new Set<string>();
+    const panIds = Object.keys(dirs) as PanId[];
+    const held = new Map<string, PanId>();
     const speed = 900;
     let raf = 0;
     let last = 0;
@@ -156,9 +155,9 @@ export function useMapCamera(
       last = now;
       let dx = 0;
       let dy = 0;
-      for (const k of held) {
-        dx += dirs[k][0];
-        dy += dirs[k][1];
+      for (const id of new Set(held.values())) {
+        dx += dirs[id][0];
+        dy += dirs[id][1];
       }
       if (dx || dy) {
         const z = zoomRef.current;
@@ -169,21 +168,20 @@ export function useMapCamera(
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      const key = normalize(e.key);
-      if (!(key in dirs)) return;
+      const id = matchKeybind(e, panIds);
+      if (!id) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
-      if (!held.has(key)) {
-        held.add(key);
+      if (!held.has(e.code)) {
+        held.set(e.code, id);
         if (!raf) {
           last = 0;
           raf = requestAnimationFrame(step);
         }
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => held.delete(normalize(e.key));
+    const onKeyUp = (e: KeyboardEvent) => held.delete(e.code);
     const onBlur = () => held.clear();
 
     window.addEventListener('keydown', onKeyDown);

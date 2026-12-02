@@ -51,6 +51,10 @@ export const KEYBIND_ACTIONS = [
   { id: 'view.houses', group: 'View', label: 'Houses', defaults: ['Ctrl+H'] },
   { id: 'view.waypoints', group: 'View', label: 'Waypoints', defaults: ['Shift+W'] },
   { id: 'view.spawns', group: 'View', label: 'Spawns', defaults: ['Alt+S'] },
+  { id: 'nav.panUp', group: 'Navigation', label: 'Pan up', defaults: ['W', 'Up'] },
+  { id: 'nav.panDown', group: 'Navigation', label: 'Pan down', defaults: ['S', 'Down'] },
+  { id: 'nav.panLeft', group: 'Navigation', label: 'Pan left', defaults: ['A', 'Left'] },
+  { id: 'nav.panRight', group: 'Navigation', label: 'Pan right', defaults: ['D', 'Right'] },
   { id: 'nav.floorUp', group: 'Navigation', label: 'Floor up', defaults: ['PageUp', 'Numpad+'] },
   { id: 'nav.floorDown', group: 'Navigation', label: 'Floor down', defaults: ['PageDown', 'Numpad-'] },
   { id: 'nav.zoomIn', group: 'Navigation', label: 'Zoom in', defaults: ['Ctrl+=', 'Numpad*'] },
@@ -69,15 +73,7 @@ export const RESERVED_COMBOS = [
   'Shift+Tab',
   'Escape',
   'Enter',
-  'Space',
-  'W',
-  'A',
-  'S',
-  'D',
-  'Up',
-  'Down',
-  'Left',
-  'Right'
+  'Space'
 ];
 
 const MODIFIER_CODES = new Set([

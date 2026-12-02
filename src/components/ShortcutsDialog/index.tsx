@@ -179,7 +179,7 @@ const ShortcutsDialog = ({ open, onOpenChange }: ShortcutsDialogProps) => {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription className="text-xs">
             Hover a shortcut to add, remove or restore keys. Middle and side mouse buttons can be recorded too. Left and right
-            click, Tab, Esc, Enter, Space, arrows and WASD are fixed.
+            click, Tab, Esc, Enter and Space are fixed.
           </DialogDescription>
         </DialogHeader>
 
